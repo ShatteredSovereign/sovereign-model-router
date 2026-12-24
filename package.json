@@ -1,6 +1,6 @@
 {
   "name": "sovereign-model-router",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency TypeScript LLM model router with deterministic complexity scoring, local-only privacy enforcement, and verify-then-escalate execution for Grok Build and Node.js.",
   "license": "MIT",
   "author": "Tyler Tolbert",
