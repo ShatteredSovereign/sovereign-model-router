@@ -2,6 +2,11 @@
 
 All notable changes to `sovereign-model-router` are documented here.
 
+## [0.1.1] - 2026-12-24
+
+### Changed
+- Patch release with no code or behavior changes beyond the version number. It lets the GitHub Actions release workflow publish to npm through OIDC Trusted Publishing, with provenance.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
