@@ -6,7 +6,7 @@
 import type { ModelCapability, ModelTier, ProviderKind } from "./types.js";
 
 /** Package version string synchronized with package.json. */
-export const PACKAGE_VERSION = "0.1.1";
+export const PACKAGE_VERSION = "0.2.0";
 
 /** Package name on npm. */
 export const PACKAGE_NAME = "sovereign-model-router";

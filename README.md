@@ -90,6 +90,10 @@ npx sovereign-model-router verify router.json
 # Manual-only npm registry update check (never runs automatically)
 npx sovereign-model-router check-update
 
+# Explicit opt-in self-update (global installs only; local/npx prints the exact upgrade command)
+sovereign-model-router update --dry-run
+sovereign-model-router update
+
 # Generate a redacted pre-filled GitHub issue URL
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
 ```
