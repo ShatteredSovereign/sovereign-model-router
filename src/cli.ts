@@ -4,12 +4,11 @@
  * @packageDocumentation
  */
 import * as fs from "node:fs/promises";
-import { checkUpdate } from "./checkUpdate.js";
+import { handleUpdateCommand } from "./updateCommand.js";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
 import { DEFAULT_REFERENCE_MODELS } from "./defaultCatalog.js";
 import { buildFeedbackUrl } from "./feedback.js";
 import {
-  formatCheckUpdate,
   formatHelp,
   formatPlan,
   formatScore,
@@ -185,11 +184,12 @@ async function handleVerify(positionals: readonly string[], flags: ReadonlyMap<s
   return result.valid ? 0 : 1;
 }
 
-async function handleCheckUpdate(flags: ReadonlyMap<string, string | boolean>, io: CliIo): Promise<number> {
-  const result = await checkUpdate(io.fetchImpl ? { fetchImpl: io.fetchImpl } : {});
-  const asJson = flags.get("--json") === true;
-  io.stdout(asJson ? `${JSON.stringify(result, null, 2)}\n` : formatCheckUpdate(result));
-  return result.status === "error" ? 1 : 0;
+async function handleCheckUpdate(args: readonly string[], io: CliIo): Promise<number> {
+  return handleUpdateCommand("check-update", args, io);
+}
+
+async function handleUpdate(args: readonly string[], io: CliIo): Promise<number> {
+  return handleUpdateCommand("update", args, io);
 }
 
 function readStringFlag(flags: ReadonlyMap<string, string | boolean>, key: string): string | undefined {
@@ -242,7 +242,7 @@ const COMMANDS = new Map<string, CommandHandler>([
   ["score", (_pos, flags, io) => handleScore(flags, io)],
   ["plan", (_pos, flags, io) => handlePlan(flags, io)],
   ["verify", (pos, flags, io) => handleVerify(pos, flags, io)],
-  ["check-update", (_pos, flags, io) => handleCheckUpdate(flags, io)],
+  ["check-update", (_pos, _flags, io) => handleCheckUpdate([], io)],
   ["feedback", (_pos, flags, io) => handleFeedback(flags, io)],
 ]);
 
@@ -258,6 +258,8 @@ function isHelpRequested(cmd: string | undefined, flags: ReadonlyMap<string, str
  * Executes the sovereign-model-router CLI with injectable I/O streams.
  */
 export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
+  if (argv[0] === "check-update") return handleCheckUpdate(argv.slice(1), io);
+  if (argv[0] === "update") return handleUpdate(argv.slice(1), io);
   const { positionals, flags } = parseArgs(argv);
   const cmd = positionals[0];
   if (isVersionRequested(flags)) {

@@ -120,7 +120,7 @@ describe("CLI commands", () => {
 
   it("handles check-update and feedback commands cleanly", async () => {
     const up = makeIo({
-      fetchImpl: async () => new Response(JSON.stringify({ version: "0.2.0" }), { status: 200 }),
+      fetchImpl: async () => new Response(JSON.stringify({ version: "0.9.0" }), { status: 200 }),
     });
     expect(await runCli(["check-update", "--json"], up.io)).toBe(0);
     expect(JSON.parse(up.stdout).updateAvailable).toBe(true);
