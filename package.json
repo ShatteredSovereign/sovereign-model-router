@@ -60,7 +60,7 @@
   "dependencies": {},
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "typescript": "^5.8.0",
