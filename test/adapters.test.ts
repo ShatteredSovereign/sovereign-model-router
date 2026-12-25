@@ -56,7 +56,7 @@ describe("built-in provider adapters", () => {
   });
 
   it("invokes anthropic adapter", async () => {
-    const adapter = resolveAdapter("anthropic", builtIns);
+    const adapter = resolveAdapter("anthropic", createBuiltInAdapters());
     const model: ModelProfile = {
       ...(DEFAULT_REFERENCE_MODELS[3] as ModelProfile),
       id: "claude",
@@ -173,6 +173,30 @@ describe("built-in provider adapters", () => {
     expect(() => resolveAdapter("custom", builtIns)).toThrow(ProviderHttpError);
   });
 });
+
+  it("does not let an own __proto__ header inject inherited anthropic-version (FM-014)", async () => {
+    const adapter = resolveAdapter("anthropic", createBuiltInAdapters());
+    let seen: Record<string, string> | undefined;
+    const fetchImpl: typeof fetch = async (_url, init) => {
+      seen = init?.headers as Record<string, string>;
+      return new Response(
+        JSON.stringify({ content: [{ type: "text", text: "ok" }], usage: { input_tokens: 1, output_tokens: 1 } }),
+        { status: 200 },
+      );
+    };
+    const model: ModelProfile = {
+      ...(DEFAULT_REFERENCE_MODELS[3] as ModelProfile),
+      id: "claude",
+      provider: "anthropic",
+      modelId: "claude-test",
+      endpoint: "https://api.anthropic.com/v1/messages",
+      apiKey: "k",
+      headers: JSON.parse('{"__proto__": {"anthropic-version": "evil"}}') as Record<string, string>,
+    };
+    await adapter.invoke(model, baseRequest, { timeoutMs: 5000, maxResponseBytes: 65536, fetchImpl });
+    expect(seen?.["anthropic-version"]).toBe("2023-06-01");
+    expect(seen?.["x-api-key"]).toBe("k");
+  });
 
 describe("postJsonBounded", () => {
   it("classifies 429/503 as retryable and 401/invalid-JSON as non-retryable", async () => {
