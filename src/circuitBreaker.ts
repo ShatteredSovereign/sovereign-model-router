@@ -29,8 +29,14 @@ export class CircuitBreaker {
 
   /** Creates a new CircuitBreaker with optional config and clock injection. */
   public constructor(config?: Partial<CircuitBreakerConfig>, now: () => number = () => Date.now()) {
-    this.failureThreshold = Math.max(1, config?.failureThreshold ?? DEFAULT_BREAKER_FAILURE_THRESHOLD);
-    this.cooldownMs = Math.max(0, config?.cooldownMs ?? DEFAULT_BREAKER_COOLDOWN_MS);
+    const rawThreshold = config?.failureThreshold;
+    const rawCooldown = config?.cooldownMs;
+    this.failureThreshold = typeof rawThreshold === "number" && Number.isFinite(rawThreshold)
+      ? Math.max(1, Math.floor(rawThreshold))
+      : DEFAULT_BREAKER_FAILURE_THRESHOLD;
+    this.cooldownMs = typeof rawCooldown === "number" && Number.isFinite(rawCooldown)
+      ? Math.max(0, rawCooldown)
+      : DEFAULT_BREAKER_COOLDOWN_MS;
     this.now = now;
   }
 
