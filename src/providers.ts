@@ -40,7 +40,9 @@ function buildAuthHeaders(
   authHeader: string,
   authPrefix: string,
 ): Record<string, string> {
-  const headers: Record<string, string> = {};
+  // Null prototype: an own "__proto__" header must not replace the prototype, or later
+  // reads such as headers["anthropic-version"] could pick up inherited values (FM-014).
+  const headers: Record<string, string> = Object.create(null) as Record<string, string>;
   if (model.headers) {
     for (const [k, v] of Object.entries(model.headers)) {
       headers[k] = v;
