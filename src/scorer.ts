@@ -38,6 +38,10 @@ import type {
 } from "./types.js";
 import { estimateInputTokens, estimateOutputTokens, isLocalEndpointUrl } from "./validation.js";
 
+function safePageCount(raw: number | undefined): number {
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 0;
+}
+
 function computeVolumeScore(signals: TaskSignals, reasons: string[]): number {
   const inputTokens = estimateInputTokens(signals);
   let score = 0;
@@ -51,7 +55,7 @@ function computeVolumeScore(signals: TaskSignals, reasons: string[]): number {
     score = SCORE_VOLUME_MEDIUM;
     reasons.push(`Moderate token volume (${inputTokens} input tokens, +${SCORE_VOLUME_MEDIUM})`);
   }
-  const pages = signals.pageCount ?? 0;
+  const pages = safePageCount(signals.pageCount);
   if (pages >= VOLUME_PAGES_HIGH) {
     score = Math.min(SCORE_VOLUME_EXTREME, score + SCORE_PAGES_BONUS);
     reasons.push(`Large multi-page document (${pages} pages, +${SCORE_PAGES_BONUS})`);
@@ -125,12 +129,22 @@ export function scoreTaskComplexity(signals: TaskSignals): ScoreBreakdown {
 /**
  * Estimates USD cost for running a task against a specific model profile.
  */
+function isValidNonNeg(value: number): boolean {
+  return Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * Estimates USD cost for running a task against a specific model profile.
+ * Returns `Number.POSITIVE_INFINITY` when model pricing fields are non-finite or negative.
+ */
 export function estimateRequestCostUsd(model: ModelProfile, signals: TaskSignals): number {
+  if (!isValidNonNeg(model.inputCostPer1kUsd) || !isValidNonNeg(model.outputCostPer1kUsd)) {
+    return Number.POSITIVE_INFINITY;
+  }
   const inputTokens = estimateInputTokens(signals);
   const outputTokens = estimateOutputTokens(signals);
-  const inputCost = (inputTokens / 1000) * model.inputCostPer1kUsd;
-  const outputCost = (outputTokens / 1000) * model.outputCostPer1kUsd;
-  return Number((inputCost + outputCost).toFixed(6));
+  const total = (inputTokens / 1000) * model.inputCostPer1kUsd + (outputTokens / 1000) * model.outputCostPer1kUsd;
+  return Number.isFinite(total) ? Number(total.toFixed(6)) : Number.POSITIVE_INFINITY;
 }
 
 function collectRequiredCapabilities(signals: TaskSignals): ModelCapability[] {
@@ -173,18 +187,24 @@ function checkTierFilters(model: ModelProfile, signals: TaskSignals, reasons: st
   }
 }
 
+function checkNumericCap(
+  spec: { actual: number; limit: number | undefined; label: string; fmt: (n: number) => string },
+  reasons: string[],
+): void {
+  if (!isValidNonNeg(spec.actual)) { reasons.push(`Model has invalid non-finite or negative ${spec.label}`); return; }
+  if (spec.limit === undefined) return;
+  if (!isValidNonNeg(spec.limit)) { reasons.push(`Invalid non-finite or negative ${spec.label} budget`); return; }
+  if (spec.actual > spec.limit) reasons.push(`Estimated ${spec.label} ${spec.fmt(spec.actual)} exceeds limit ${spec.fmt(spec.limit)}`);
+}
+
 function checkBudgetFilters(
   model: ModelProfile,
   signals: TaskSignals,
   estimatedCostUsd: number,
   reasons: string[],
 ): void {
-  if (signals.maxCostUsd !== undefined && estimatedCostUsd > signals.maxCostUsd) {
-    reasons.push(`Estimated cost ${estimatedCostUsd.toFixed(6)} exceeds maxCostUsd ${signals.maxCostUsd.toFixed(6)}`);
-  }
-  if (signals.maxLatencyMs !== undefined && model.estimatedLatencyMs > signals.maxLatencyMs) {
-    reasons.push(`Estimated latency ${model.estimatedLatencyMs}ms exceeds maxLatencyMs ${signals.maxLatencyMs}ms`);
-  }
+  checkNumericCap({ actual: estimatedCostUsd, limit: signals.maxCostUsd, label: "cost", fmt: (n) => n.toFixed(6) }, reasons);
+  checkNumericCap({ actual: model.estimatedLatencyMs, limit: signals.maxLatencyMs, label: "latency", fmt: (n) => `${n}ms` }, reasons);
 }
 
 interface FilterContext {
@@ -194,14 +214,22 @@ interface FilterContext {
   readonly estimatedCostUsd: number;
 }
 
+function checkContextLimit(model: ModelProfile, totalTokens: number, reasons: string[]): void {
+  if (!Number.isFinite(model.maxContextTokens) || model.maxContextTokens <= 0) {
+    reasons.push("Model has invalid non-finite or non-positive maxContextTokens");
+    return;
+  }
+  if (totalTokens > model.maxContextTokens) {
+    reasons.push(`Estimated ${totalTokens} tokens exceeds maxContextTokens ${model.maxContextTokens}`);
+  }
+}
+
 function evaluateModelFilters(model: ModelProfile, ctx: FilterContext): string[] {
   const reasons: string[] = [];
   checkLocalOnlyFilter(model, ctx.signals, reasons);
   checkTierFilters(model, ctx.signals, reasons);
   checkBudgetFilters(model, ctx.signals, ctx.estimatedCostUsd, reasons);
-  if (ctx.totalTokens > model.maxContextTokens) {
-    reasons.push(`Estimated ${ctx.totalTokens} tokens exceeds maxContextTokens ${model.maxContextTokens}`);
-  }
+  checkContextLimit(model, ctx.totalTokens, reasons);
   const modelCaps = new Set<ModelCapability>(model.capabilities);
   for (const cap of ctx.requiredCaps) {
     if (!modelCaps.has(cap)) {
@@ -220,7 +248,8 @@ function computeCandidateRank(
   recommendedTier: ModelTier,
 ): number {
   const underTierPenalty = model.tier < recommendedTier ? RANK_TIER_MISMATCH_PENALTY : 0;
-  const priorityOffset = (model.priority ?? 0) * RANK_PRIORITY_WEIGHT;
+  const rawPriority = model.priority ?? 0;
+  const priorityOffset = (Number.isFinite(rawPriority) ? rawPriority : 0) * RANK_PRIORITY_WEIGHT;
   return Number(
     (model.tier * RANK_TIER_WEIGHT + underTierPenalty + estimatedCostUsd * RANK_COST_WEIGHT - priorityOffset).toFixed(6),
   );
@@ -233,7 +262,8 @@ function compareCandidates(a: CandidateModel, b: CandidateModel): number {
   if (a.estimatedCostUsd !== b.estimatedCostUsd) {
     return a.estimatedCostUsd - b.estimatedCostUsd;
   }
-  return a.model.id.localeCompare(b.model.id);
+  if (a.model.id < b.model.id) return -1;
+  return a.model.id > b.model.id ? 1 : 0;
 }
 
 /**

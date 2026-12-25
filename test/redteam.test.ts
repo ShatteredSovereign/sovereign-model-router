@@ -1,3 +1,4 @@
+import { CircuitBreaker } from "../src/circuitBreaker.js";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_REFERENCE_MODELS,
@@ -144,5 +145,91 @@ describe("red-team security & adversarial hardening", () => {
     }
     const elapsedMs = performance.now() - start;
     expect(elapsedMs).toBeLessThan(1_500);
+  });
+
+  it("fails closed on NaN/Infinity/negative model pricing, latency, context, and signal budgets", () => {
+    const badModels: ModelProfile[] = [
+      {
+        id: "nan-cost",
+        name: "NaN Cost",
+        provider: "openai-compatible",
+        modelId: "m1",
+        tier: 1,
+        local: true,
+        endpoint: "http://127.0.0.1:11434/v1",
+        capabilities: ["text"],
+        maxContextTokens: 8192,
+        inputCostPer1kUsd: Number.NaN,
+        outputCostPer1kUsd: 0,
+        estimatedLatencyMs: 100,
+      },
+      {
+        id: "nan-latency",
+        name: "NaN Latency",
+        provider: "openai-compatible",
+        modelId: "m2",
+        tier: 1,
+        local: true,
+        endpoint: "http://127.0.0.1:11434/v1",
+        capabilities: ["text"],
+        maxContextTokens: 8192,
+        inputCostPer1kUsd: 0,
+        outputCostPer1kUsd: 0,
+        estimatedLatencyMs: Number.NaN,
+      },
+      {
+        id: "nan-context",
+        name: "NaN Context",
+        provider: "openai-compatible",
+        modelId: "m3",
+        tier: 1,
+        local: true,
+        endpoint: "http://127.0.0.1:11434/v1",
+        capabilities: ["text"],
+        maxContextTokens: Number.NaN,
+        inputCostPer1kUsd: 0,
+        outputCostPer1kUsd: 0,
+        estimatedLatencyMs: 100,
+      },
+    ];
+    const decision = planRoute(badModels, { estimatedInputTokens: 500, maxCostUsd: 0.05, maxLatencyMs: 500 });
+    expect(decision.candidates).toHaveLength(0);
+    expect(decision.filteredOut).toHaveLength(3);
+
+    const goodModel: ModelProfile = {
+      id: "good",
+      name: "Good",
+      provider: "openai-compatible",
+      modelId: "m-good",
+      tier: 1,
+      local: true,
+      endpoint: "http://127.0.0.1:11434/v1",
+      capabilities: ["text"],
+      maxContextTokens: 8192,
+      inputCostPer1kUsd: 0.001,
+      outputCostPer1kUsd: 0.001,
+      estimatedLatencyMs: 100,
+      priority: Number.NaN,
+    };
+    const badBudget = planRoute([goodModel], { estimatedInputTokens: 500, maxCostUsd: Number.NaN });
+    expect(badBudget.candidates).toHaveLength(0);
+    const badLatencyBudget = planRoute([goodModel], { estimatedInputTokens: 500, maxLatencyMs: -1 });
+    expect(badLatencyBudget.candidates).toHaveLength(0);
+
+    const validRun = planRoute([goodModel], { estimatedInputTokens: 500, pageCount: Number.NaN });
+    expect(validRun.candidates).toHaveLength(1);
+    expect(Number.isFinite(validRun.candidates[0]?.rankScore)).toBe(true);
+  });
+
+  it("recovers safely from NaN failureThreshold and cooldownMs in CircuitBreaker", () => {
+    let clock = 1000;
+    const breaker = new CircuitBreaker({ failureThreshold: Number.NaN, cooldownMs: Number.NaN }, () => clock);
+    breaker.recordFailure("m1");
+    breaker.recordFailure("m1");
+    expect(breaker.isOpen("m1")).toBe(false);
+    breaker.recordFailure("m1");
+    expect(breaker.isOpen("m1")).toBe(true);
+    clock += 60_001;
+    expect(breaker.isOpen("m1")).toBe(false);
   });
 });

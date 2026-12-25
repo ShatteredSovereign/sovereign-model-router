@@ -3,6 +3,7 @@
  *
  * @packageDocumentation
  */
+import { constants as fsConstants } from "node:fs";
 import * as fs from "node:fs/promises";
 import { handleUpdateCommand } from "./updateCommand.js";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
@@ -80,10 +81,25 @@ function readTierFlag(flags: ReadonlyMap<string, string | boolean>, key: string)
   return undefined;
 }
 
+const MAX_CLI_JSON_BYTES = 16 * 1024 * 1024;
+
+async function readBoundedJsonText(filePath: string): Promise<string> {
+  const noFollow = typeof fsConstants.O_NOFOLLOW === "number" ? fsConstants.O_NOFOLLOW : 0;
+  const fh = await fs.open(filePath, fsConstants.O_RDONLY | noFollow);
+  try {
+    const st = await fh.stat();
+    if (!st.isFile()) throw new Error("Not a regular file");
+    if (st.size > MAX_CLI_JSON_BYTES) throw new Error(`File exceeds ${MAX_CLI_JSON_BYTES} byte limit`);
+    return await fh.readFile("utf8");
+  } finally {
+    await fh.close();
+  }
+}
+
 async function readJsonFile(filePath: string, io: CliIo): Promise<unknown> {
   const hint = getCrossHintForPath(filePath);
   try {
-    const raw = await fs.readFile(filePath, "utf8");
+    const raw = await readBoundedJsonText(filePath);
     return JSON.parse(raw);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
