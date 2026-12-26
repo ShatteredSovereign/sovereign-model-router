@@ -10,7 +10,9 @@ export type ModelTier = 0 | 1 | 2 | 3;
 /** Supported built-in provider adapter kinds plus custom caller adapters. */
 export type ProviderKind =
   | "deterministic"
+  | "openai"
   | "openai-compatible"
+  | "openrouter"
   | "anthropic"
   | "gemini"
   | "xai"
@@ -190,6 +192,10 @@ export interface ProviderResponse {
   readonly inputTokens: number;
   /** Output token count reported or estimated. */
   readonly outputTokens: number;
+  /** Optional cached input token count reported by the provider. */
+  readonly cachedInputTokens?: number;
+  /** Optional exact USD cost reported directly by the provider (e.g. OpenRouter). */
+  readonly providerReportedCostUsd?: number;
   /** Measured latency in milliseconds. */
   readonly latencyMs: number;
   /** Optional upstream HTTP status code. */

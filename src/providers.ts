@@ -5,6 +5,14 @@
  * @packageDocumentation
  */
 import { DEFAULT_PROVIDER_ENDPOINTS } from "./constants.js";
+import {
+  extractGeminiText,
+  extractOpenAiContent,
+  extractOpenAiUsageExtras,
+  isRecord,
+  readNumber,
+  readOptionalNonNegNumber,
+} from "./providerUsage.js";
 import { postJsonBounded, ProviderHttpError } from "./httpClient.js";
 import type {
   ExecutionRequest,
@@ -14,18 +22,6 @@ import type {
   ProviderResponse,
 } from "./types.js";
 import { estimateInputTokens } from "./validation.js";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readNumber(obj: Record<string, unknown> | undefined, key: string, fallback: number): number {
-  if (!obj || !Object.prototype.hasOwnProperty.call(obj, key)) {
-    return fallback;
-  }
-  const value = obj[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
 
 function resolveEndpoint(model: ModelProfile): string {
   const endpoint = model.endpoint ?? DEFAULT_PROVIDER_ENDPOINTS.get(model.provider);
@@ -74,13 +70,6 @@ function buildOpenAiMessages(request: ExecutionRequest): unknown[] {
   return messages;
 }
 
-function extractOpenAiContent(firstChoice: unknown): string {
-  if (!isRecord(firstChoice) || !isRecord(firstChoice.message)) {
-    return "";
-  }
-  return typeof firstChoice.message.content === "string" ? firstChoice.message.content : "";
-}
-
 function parseOpenAiResponse(
   model: ModelProfile,
   request: ExecutionRequest,
@@ -93,10 +82,20 @@ function parseOpenAiResponse(
   const usage = isRecord(res.data.usage) ? res.data.usage : undefined;
   const inputTokens = readNumber(usage, "prompt_tokens", estimateInputTokens(request.signals));
   const outputTokens = readNumber(usage, "completion_tokens", Math.ceil(content.length / 4));
-  return { content, modelId: model.id, provider: model.provider, inputTokens, outputTokens, latencyMs: res.latencyMs, rawStatus: res.status };
+  const extras = extractOpenAiUsageExtras(usage);
+  return {
+    content,
+    modelId: model.id,
+    provider: model.provider,
+    inputTokens,
+    outputTokens,
+    ...extras,
+    latencyMs: res.latencyMs,
+    rawStatus: res.status,
+  };
 }
 
-function createOpenAiAdapter(kind: "openai-compatible" | "xai"): ProviderAdapter {
+function createOpenAiAdapter(kind: "openai" | "openai-compatible" | "openrouter" | "xai"): ProviderAdapter {
   return {
     kind,
     async invoke(model, request, options): Promise<ProviderResponse> {
@@ -132,12 +131,14 @@ function parseAnthropicResponse(
   const firstBlock = res.data.content[0];
   const content = isRecord(firstBlock) && typeof firstBlock.text === "string" ? firstBlock.text : "";
   const usage = isRecord(res.data.usage) ? res.data.usage : undefined;
+  const cachedInputTokens = readOptionalNonNegNumber(usage, "cache_read_input_tokens");
   return {
     content,
     modelId: model.id,
     provider: model.provider,
     inputTokens: readNumber(usage, "input_tokens", estimateInputTokens(request.signals)),
     outputTokens: readNumber(usage, "output_tokens", Math.ceil(content.length / 4)),
+    ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
     latencyMs: res.latencyMs,
     rawStatus: res.status,
   };
@@ -170,21 +171,6 @@ function createAnthropicAdapter(): ProviderAdapter {
   };
 }
 
-function extractFirstGeminiPartText(firstCandidate: unknown): string {
-  if (!isRecord(firstCandidate) || !isRecord(firstCandidate.content)) return "";
-  const parts = firstCandidate.content.parts;
-  if (!Array.isArray(parts) || parts.length === 0) return "";
-  const firstPart = parts[0];
-  return isRecord(firstPart) && typeof firstPart.text === "string" ? firstPart.text : "";
-}
-
-function extractGeminiText(data: unknown, status: number): string {
-  if (!isRecord(data) || !Array.isArray(data.candidates) || data.candidates.length === 0) {
-    throw new ProviderHttpError("Gemini response missing candidates array", false, status);
-  }
-  return extractFirstGeminiPartText(data.candidates[0]);
-}
-
 function createGeminiAdapter(): ProviderAdapter {
   return {
     kind: "gemini",
@@ -211,12 +197,14 @@ function createGeminiAdapter(): ProviderAdapter {
       });
       const content = extractGeminiText(res.data, res.status);
       const usage = isRecord(res.data) && isRecord(res.data.usageMetadata) ? res.data.usageMetadata : undefined;
+      const cachedInputTokens = readOptionalNonNegNumber(usage, "cachedContentTokenCount");
       return {
         content,
         modelId: model.id,
         provider: model.provider,
         inputTokens: readNumber(usage, "promptTokenCount", estimateInputTokens(request.signals)),
         outputTokens: readNumber(usage, "candidatesTokenCount", Math.ceil(content.length / 4)),
+        ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
         latencyMs: res.latencyMs,
         rawStatus: res.status,
       };
@@ -286,7 +274,9 @@ function createDeterministicAdapter(): ProviderAdapter {
 export function createBuiltInAdapters(): Map<ProviderKind, ProviderAdapter> {
   return new Map<ProviderKind, ProviderAdapter>([
     ["deterministic", createDeterministicAdapter()],
+    ["openai", createOpenAiAdapter("openai")],
     ["openai-compatible", createOpenAiAdapter("openai-compatible")],
+    ["openrouter", createOpenAiAdapter("openrouter")],
     ["xai", createOpenAiAdapter("xai")],
     ["anthropic", createAnthropicAdapter()],
     ["gemini", createGeminiAdapter()],
