@@ -65,6 +65,8 @@ export {
   isPrototypeKey,
   validateRouterConfig,
 } from "./validation.js";
+export { validateTaskSignals } from "./signalValidation.js";
+export type { TaskSignalsValidationResult } from "./signalValidation.js";
 export {
   DEFAULT_BATCH_CONCURRENCY,
   DEFAULT_BATCH_MAX_RETRIES,

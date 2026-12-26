@@ -11,6 +11,15 @@ import {
 import type { ModelProfile, ProviderAdapter, ProviderKind } from "../src/index.js";
 
 describe("red-team security & adversarial hardening", () => {
+  it("fail-closes non-boolean localOnly instead of routing to cloud models", () => {
+    const decision = planRoute(DEFAULT_REFERENCE_MODELS, {
+      estimatedInputTokens: 500,
+      localOnly: "true" as unknown as boolean,
+    });
+    expect(decision.candidates.every((c) => c.model.local === true)).toBe(true);
+    expect(decision.candidates.some((c) => c.model.id === "tier3-frontier-reasoning")).toBe(false);
+  });
+
   it("blocks prototype-pollution keys as model ids and header keys", () => {
     const hostileKeys = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty"];
     for (const key of hostileKeys) {
