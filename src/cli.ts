@@ -6,6 +6,7 @@
 import { constants as fsConstants } from "node:fs";
 import * as fs from "node:fs/promises";
 import { handleUpdateCommand } from "./updateCommand.js";
+import { runPolicyCli } from "./policyCli.js";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
 import { DEFAULT_REFERENCE_MODELS } from "./defaultCatalog.js";
 import { buildFeedbackUrl } from "./feedback.js";
@@ -39,6 +40,19 @@ const VALUE_FLAGS = new Set<string>([
   "--title",
   "--summary",
   "--logs",
+  "--state",
+  "--seat",
+  "--role",
+  "--client",
+  "--engagement",
+  "--model",
+  "--tier",
+  "--expires",
+  "--granted-by",
+  "--revoked-by",
+  "--reason",
+  "--override",
+  "--workstation",
 ]);
 
 function parseFlagToken(
@@ -260,6 +274,7 @@ const COMMANDS = new Map<string, CommandHandler>([
   ["verify", (pos, flags, io) => handleVerify(pos, flags, io)],
   ["check-update", (_pos, _flags, io) => handleCheckUpdate([], io)],
   ["feedback", (_pos, flags, io) => handleFeedback(flags, io)],
+  ["policy", (pos, flags, io) => runPolicyCli(pos, flags, io)],
 ]);
 
 function isVersionRequested(flags: ReadonlyMap<string, string | boolean>): boolean {

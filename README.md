@@ -98,6 +98,40 @@ sovereign-model-router update
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
 ```
 
+## Owner Role and Seat Model Tier Policies
+
+`SeatPolicyEngine` lets firm owners cap which model tiers each seat role may use. Enforcement runs before any model is selected or provider called.
+
+```ts
+import { SeatPolicyEngine, createByokSession, DEFAULT_REFERENCE_MODELS } from "sovereign-model-router";
+
+const seatPolicy = new SeatPolicyEngine({
+  seats: [
+    { seatId: "owner-1", role: "owner" },
+    { seatId: "book-1", role: "bookkeeper", dailyCapCents: 200 },
+  ],
+});
+const session = createByokSession({ routerConfig: { models: DEFAULT_REFERENCE_MODELS }, seatPolicy });
+
+// Throws TierPolicyDeniedError (code TIER_POLICY_DENIED) before any provider call.
+await session.execute({ intent: "complex-reconcile", prompt: "...", seatId: "book-1", requestedModel: "tier3-frontier-reasoning" });
+```
+
+- Built-in ceilings: `intern`/`bookkeeper` -> `fast`; `staff_accountant`/`senior_accountant` -> `standard`; `manager`/`partner`/`owner` -> `frontier_reasoning`. `local_only` additionally restricts routing to local models.
+- A partner or owner can grant a temporary elevation with `grantOverride({ seatId, maxTier, expiresAt, grantedBySeatId, reason, clientId?, engagementId? })`. A client-scoped override never applies to another client or to a request without that client.
+- When a seat policy engine is configured, a request that carries `seatId`, `role`, or `requestedModel` is checked. Requests without a registered `seatId` are denied. Requests that carry none of those fields keep the previous routing behavior.
+
+```bash
+sovereign-model-router policy register-seat --seat owner-1 --role owner
+sovereign-model-router policy register-seat --seat book-1 --role bookkeeper
+sovereign-model-router policy check --seat book-1 --model tier3-frontier-reasoning   # exit 3 when denied
+sovereign-model-router policy grant-override --seat book-1 --tier frontier_reasoning --expires 2026-12-27T00:00:00Z --granted-by owner-1 --reason "review crunch" --client client-a
+sovereign-model-router policy revoke-override --override ovr-1 --revoked-by owner-1
+sovereign-model-router policy inspect --seat book-1
+```
+
+Policy state defaults to `.sovereign-model-router-policy.json` (override with `--state`).
+
 ## Built-In Provider Adapters
 
 All built-in adapters use native Node.js `fetch` with explicit `AbortController` timeouts and streaming `maxResponseBytes` caps. Pure library functions never read `process.env` implicitly; pass API keys and endpoints explicitly in `ModelProfile`.
@@ -122,6 +156,7 @@ From [docs/BENCHMARK.md](docs/BENCHMARK.md) (seed `20261224`, Node `v24.24.0`, r
 - Complexity scoring is intentionally heuristic and deterministic rather than learned; tune `minTier`, `maxTier`, or `requiredCapabilities` when domain-specific tasks need overrides.
 - `localOnly: true` validates endpoint hostnames (loopback and RFC1918 IPv4 literals), not DNS resolution of arbitrary hostnames that might point to external servers or local proxies that forward externally.
 - Streaming token-by-token responses are out of scope for v0.1; all built-in adapters execute bounded request/response JSON calls.
+- Seat policy trusts the `seatId` supplied by the host application; authenticating which seat is making a request is the host firm server's responsibility. The engine state (seats, overrides, audit log) is in-memory unless persisted by the caller or the CLI state file.
 - `CircuitBreaker` state is in-memory per process; distributed multi-worker deployments should share breaker state externally if needed.
 
 ## Documentation
