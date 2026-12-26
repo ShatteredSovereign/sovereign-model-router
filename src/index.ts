@@ -65,3 +65,75 @@ export {
   isPrototypeKey,
   validateRouterConfig,
 } from "./validation.js";
+export {
+  DEFAULT_BATCH_CONCURRENCY,
+  DEFAULT_BATCH_MAX_RETRIES,
+  HARD_MAX_BATCH_CONCURRENCY,
+  HARD_MAX_BATCH_RETRIES,
+  runConcurrentBatch,
+} from "./batchOrchestrator.js";
+export type {
+  BatchItemOutcome,
+  ConcurrentBatchOptions,
+  ConcurrentBatchResult,
+} from "./batchOrchestrator.js";
+export {
+  BudgetExceededError,
+  BudgetGuard,
+  DEFAULT_DAILY_CAP_CENTS,
+  DEFAULT_SESSION_CAP_CENTS,
+} from "./budgetGuard.js";
+export type { BudgetGuardConfig, BudgetSnapshot } from "./budgetGuard.js";
+export { createByokSession } from "./byokSession.js";
+export type {
+  ByokExecuteRequest,
+  ByokExecuteResult,
+  ByokSession,
+  ByokSessionConfig,
+} from "./byokSession.js";
+export { UNASSIGNED_COST_TAG, UsageCostLedger } from "./costLedger.js";
+export type {
+  RecordUsageInput,
+  UsageLedgerEntry,
+  UsageLedgerFilter,
+  UsageRollup,
+} from "./costLedger.js";
+export {
+  exportPassThroughCsv,
+  exportPassThroughJson,
+  formatSafeCsvCell,
+  PASSTHROUGH_EXPORT_SCHEMA_VERSION,
+} from "./costLedgerExport.js";
+export type { PassThroughExportPayload, PassThroughSummary } from "./costLedgerExport.js";
+export {
+  buildSignalsForIntent,
+  DEFAULT_INTENT_TIER_MAP,
+  planRouteForIntent,
+  resolveIntentTier,
+} from "./intentRouting.js";
+export type {
+  IntentRoutingDecision,
+  IntentRoutingPolicy,
+  RoutingTierName,
+  TaskIntent,
+} from "./intentRouting.js";
+export {
+  BYOK_COST_DISCLOSURE,
+  BYOK_PROVIDER_REPORTED_DISCLOSURE,
+  centsToUsd,
+  DEFAULT_MODEL_RATES,
+  DEFAULT_RATE_TABLE_VERSION,
+  estimateBatchCost,
+  LocalRateTable,
+  MICRO_CENTS_PER_CENT,
+  MICRO_CENTS_PER_USD,
+  microCentsToCents,
+} from "./rateTable.js";
+export type {
+  BatchCostEstimate,
+  BatchCostEstimateInput,
+  ComputedTokenCost,
+  CostSource,
+  ModelRateEntry,
+  TokenCostInput,
+} from "./rateTable.js";

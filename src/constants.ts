@@ -95,7 +95,9 @@ export const RANK_PRIORITY_WEIGHT = 0.01;
 
 /** Default provider endpoints when a profile omits an explicit endpoint. */
 export const DEFAULT_PROVIDER_ENDPOINTS: ReadonlyMap<ProviderKind, string> = new Map<ProviderKind, string>([
+  ["openai", "https://api.openai.com/v1/chat/completions"],
   ["openai-compatible", "https://api.openai.com/v1/chat/completions"],
+  ["openrouter", "https://openrouter.ai/api/v1/chat/completions"],
   ["xai", "https://api.x.ai/v1/chat/completions"],
   ["anthropic", "https://api.anthropic.com/v1/messages"],
   ["gemini", "https://generativelanguage.googleapis.com/v1beta/models"],
@@ -108,7 +110,9 @@ export const VALID_TIERS: ReadonlySet<ModelTier> = new Set<ModelTier>([0, 1, 2, 
 /** Valid provider kind set for runtime validation. */
 export const VALID_PROVIDERS: ReadonlySet<ProviderKind> = new Set<ProviderKind>([
   "deterministic",
+  "openai",
   "openai-compatible",
+  "openrouter",
   "anthropic",
   "gemini",
   "xai",
