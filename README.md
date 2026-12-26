@@ -167,6 +167,15 @@ From [docs/BENCHMARK.md](docs/BENCHMARK.md) (seed `20261224`, Node `v24.24.0`, r
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
+## Part of Infinite Systems
+
+`sovereign-model-router` is the **BYOK AI** model router for the Infinite Systems Sovereign Suite. You bring your own API keys. The router scores each task, applies your constraints, and escalates only when verification fails.
+
+- [Infinite Systems home](https://infinitesystems.org)
+- [Open-source packages](https://infinitesystems.org/open-source)
+- [Live interactive browser sandboxes](https://infinitesystems.org/demo) (no signup required)
+- [Scale x Module pricing](https://infinitesystems.org/pricing)
+
 ## Support
 
 - Star on GitHub: https://github.com/ShatteredSovereign/sovereign-model-router
