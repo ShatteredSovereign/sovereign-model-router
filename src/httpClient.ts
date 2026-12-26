@@ -4,7 +4,8 @@
  *
  * @packageDocumentation
  */
-import { TRANSIENT_HTTP_STATUSES } from "./constants.js";
+import { HTTP_FORBIDDEN, HTTP_UNAUTHORIZED, TRANSIENT_HTTP_STATUSES } from "./constants.js";
+import { collectHeaderSecrets, redactText } from "./secretRedact.js";
 
 /** Structured error thrown by provider HTTP calls with retryability metadata. */
 export class ProviderHttpError extends Error {
@@ -15,7 +16,7 @@ export class ProviderHttpError extends Error {
 
   /** Creates a ProviderHttpError with explicit retryability. */
   public constructor(message: string, retryable: boolean, status?: number) {
-    super(message);
+    super(redactText(message));
     this.name = "ProviderHttpError";
     this.retryable = retryable;
     this.status = status;
@@ -84,15 +85,36 @@ async function readBoundedText(response: Response, maxBytes: number): Promise<st
   }
 }
 
-function normalizeFetchFailure(err: unknown, timeoutMs: number): ProviderHttpError {
+function requestSecrets(options: PostJsonOptions): string[] {
+  return collectHeaderSecrets(options.headers);
+}
+
+function normalizeFetchFailure(err: unknown, timeoutMs: number, secrets: readonly string[]): ProviderHttpError {
   if (err instanceof ProviderHttpError) {
-    return err;
+    return new ProviderHttpError(redactText(err.message, secrets), err.retryable, err.status);
   }
   if (err instanceof Error && err.name === "AbortError") {
     return new ProviderHttpError(`Request timed out after ${timeoutMs}ms`, true);
   }
   const detail = err instanceof Error ? err.message : String(err);
-  return new ProviderHttpError(`Network error: ${detail}`, true);
+  return new ProviderHttpError(redactText(`Network error: ${detail}`, secrets), true);
+}
+
+function credentialRejected(status: number): boolean {
+  return status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN;
+}
+
+function upstreamError(status: number, rawText: string, secrets: readonly string[]): ProviderHttpError {
+  if (credentialRejected(status)) {
+    return new ProviderHttpError(`Upstream HTTP ${status}: provider rejected the API key`, false, status);
+  }
+  const retryable = TRANSIENT_HTTP_STATUSES.has(status);
+  const snippet = redactText(rawText.slice(0, 200).replace(/\s+/g, " ").trim(), secrets);
+  return new ProviderHttpError(
+    `Upstream HTTP ${status}${snippet ? `: ${snippet}` : ""}`,
+    retryable,
+    status,
+  );
 }
 
 /**
@@ -103,6 +125,7 @@ export async function postJsonBounded(options: PostJsonOptions): Promise<Bounded
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
   const start = performance.now();
+  const secrets = requestSecrets(options);
 
   try {
     const response = await options.fetchImpl(options.url, {
@@ -110,18 +133,13 @@ export async function postJsonBounded(options: PostJsonOptions): Promise<Bounded
       headers: { "content-type": "application/json", ...options.headers },
       body: JSON.stringify(options.body),
       signal: controller.signal,
+      redirect: "error",
     });
     const rawText = await readBoundedText(response, options.maxResponseBytes);
     const latencyMs = Math.max(0, Math.round(performance.now() - start));
 
     if (!response.ok) {
-      const retryable = TRANSIENT_HTTP_STATUSES.has(response.status);
-      const snippet = rawText.slice(0, 200).replace(/s+/g, " ").trim();
-      throw new ProviderHttpError(
-        `Upstream HTTP ${response.status}${snippet ? `: ${snippet}` : ""}`,
-        retryable,
-        response.status,
-      );
+      throw upstreamError(response.status, rawText, secrets);
     }
 
     let data: unknown;
@@ -132,7 +150,7 @@ export async function postJsonBounded(options: PostJsonOptions): Promise<Bounded
     }
     return { status: response.status, data, latencyMs };
   } catch (err) {
-    throw normalizeFetchFailure(err, options.timeoutMs);
+    throw normalizeFetchFailure(err, options.timeoutMs, secrets);
   } finally {
     clearTimeout(timer);
   }

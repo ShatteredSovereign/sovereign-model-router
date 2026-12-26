@@ -18,6 +18,8 @@ import {
   MIN_TIMEOUT_MS,
 } from "./constants.js";
 import { ProviderHttpError } from "./httpClient.js";
+import { sanitizeDecisionForAudit } from "./auditSanitize.js";
+import { redactText } from "./secretRedact.js";
 import { createBuiltInAdapters, resolveAdapter } from "./providers.js";
 import { estimateRequestCostUsd, planRoute } from "./scorer.js";
 import type {
@@ -46,6 +48,8 @@ export interface ExecuteOptions {
   readonly circuitBreaker?: CircuitBreaker;
   /** Optional fetch implementation override for testing. */
   readonly fetchImpl?: typeof fetch;
+  /** Optional DNS lookup override used by the SSRF guard in tests. */
+  readonly lookupImpl?: (hostname: string) => Promise<readonly string[]>;
   /** Optional clock override for deterministic timestamps. */
   readonly now?: () => number;
 }
@@ -108,7 +112,7 @@ function makeBaseRecord(attemptNumber: number, candidate: CandidateModel): Omit<
 
 function makeErrorOutcome(attemptNumber: number, candidate: CandidateModel, err: unknown): SingleAttemptOutcome {
   const retryable = err instanceof ProviderHttpError ? err.retryable : false;
-  const message = err instanceof Error ? err.message : String(err);
+  const message = redactText(err instanceof Error ? err.message : String(err));
   return {
     response: null,
     retrySameModel: retryable,
@@ -206,7 +210,7 @@ function buildAuditLog(input: AuditLogInput): RoutingAuditLog {
     finishedAt: new Date(input.finishedMs).toISOString(),
     totalLatencyMs: Math.max(0, input.finishedMs - input.startedMs),
     totalEstimatedCostUsd,
-    decision: input.decision,
+    decision: sanitizeDecisionForAudit(input.decision),
     attempts: input.attempts,
     finalOutcome,
     selectedModelId: input.winningResponse ? input.winningResponse.modelId : null,
@@ -219,6 +223,7 @@ function buildInvokeOptions(limits: ResolvedLimits, options: ExecuteOptions): Ad
     maxResponseBytes: limits.maxResponseBytes,
     fetchImpl: options.fetchImpl ?? globalThis.fetch,
     ...(options.deterministicHandler ? { deterministicHandler: options.deterministicHandler } : {}),
+    ...(options.lookupImpl ? { lookupImpl: options.lookupImpl } : {}),
   };
 }
 

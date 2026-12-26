@@ -196,10 +196,12 @@ describe("createByokSession end-to-end across providers, cached tokens, and cost
         id: "anth", name: "Anth", provider: "anthropic", tier: 2, local: false,
         modelId: "claude-sonnet-4-5", capabilities: ["text"], maxContextTokens: 100_000,
         inputCostPer1kUsd: 0.003, outputCostPer1kUsd: 0.015, estimatedLatencyMs: 500,
+        apiKey: "anthropic-test-key",
       },
       { prompt: "hi", signals: {} },
       {
         timeoutMs: 1000, maxResponseBytes: 65536,
+        lookupImpl: async () => ["1.1.1.1"],
         fetchImpl: makeJsonFetch(() => ({
           status: 200,
           data: { content: [{ text: "ok" }], usage: { input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 40 } },
@@ -213,10 +215,12 @@ describe("createByokSession end-to-end across providers, cached tokens, and cost
         id: "gem", name: "Gem", provider: "gemini", tier: 1, local: false,
         modelId: "gemini-2.5-flash", capabilities: ["text"], maxContextTokens: 100_000,
         inputCostPer1kUsd: 0.00015, outputCostPer1kUsd: 0.0006, estimatedLatencyMs: 300,
+        apiKey: "gemini-test-key",
       },
       { prompt: "hi", signals: {} },
       {
         timeoutMs: 1000, maxResponseBytes: 65536,
+        lookupImpl: async () => ["1.1.1.1"],
         fetchImpl: makeJsonFetch(() => ({
           status: 200,
           data: { candidates: [{}], usageMetadata: { promptTokenCount: 20, candidatesTokenCount: 5, cachedContentTokenCount: 12 } },
@@ -231,10 +235,12 @@ describe("createByokSession end-to-end across providers, cached tokens, and cost
         id: "oa", name: "OA", provider: "openai", tier: 1, local: false,
         modelId: "gpt-4.1-nano", capabilities: ["text"], maxContextTokens: 100_000,
         inputCostPer1kUsd: 0.0001, outputCostPer1kUsd: 0.0004, estimatedLatencyMs: 300,
+        apiKey: "openai-test-key",
       },
       { prompt: "hi", signals: {} },
       {
         timeoutMs: 1000, maxResponseBytes: 65536,
+        lookupImpl: async () => ["1.1.1.1"],
         fetchImpl: makeJsonFetch(() => ({ status: 200, data: { choices: [{}] } })),
       },
     );
@@ -309,7 +315,7 @@ describe("createByokSession end-to-end across providers, cached tokens, and cost
 
     const chatOut = await session.execute(
       { intent: "support-chat", prompt: "How do I import a CSV?", clientId: "client-a", engagementId: "support" },
-      { fetchImpl },
+      { fetchImpl, lookupImpl: async () => ["1.1.1.1"] },
     );
     expect(chatOut.tierName).toBe("fast-cheap");
     expect(chatOut.ledgerEntry?.costSource).toBe("estimated");
@@ -324,7 +330,7 @@ describe("createByokSession end-to-end across providers, cached tokens, and cost
         clientId: "client-b",
         engagementId: "2025-books",
       },
-      { fetchImpl },
+      { fetchImpl, lookupImpl: async () => ["1.1.1.1"] },
     );
     expect(extractOut.tierName).toBe("balanced");
     expect(extractOut.ledgerEntry?.costSource).toBe("provider-reported");
@@ -339,7 +345,7 @@ describe("createByokSession end-to-end across providers, cached tokens, and cost
         { intent: "extract-document", prompt: "Doc 3", signals: { minTier: 2 }, clientId: "client-b", engagementId: "2025-books" },
       ],
       { maxConcurrency: 1 },
-      { fetchImpl },
+      { fetchImpl, lookupImpl: async () => ["1.1.1.1"] },
     );
     expect(batch.succeededCount).toBe(1);
     expect(batch.skippedByBudgetCount).toBe(2);

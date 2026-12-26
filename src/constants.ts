@@ -140,6 +140,12 @@ export const FORBIDDEN_PROTOTYPE_KEYS: ReadonlySet<string> = new Set<string>([
   "hasOwnProperty",
 ]);
 
+/** HTTP 401 Unauthorized. */
+export const HTTP_UNAUTHORIZED = 401;
+
+/** HTTP 403 Forbidden. */
+export const HTTP_FORBIDDEN = 403;
+
 /** HTTP status codes treated as transient and eligible for retry/escalation. */
 export const TRANSIENT_HTTP_STATUSES: ReadonlySet<number> = new Set<number>([
   408,
@@ -165,3 +171,56 @@ export const IPV4_CLASS_B_MIN_SECOND = 16;
 export const IPV4_CLASS_B_MAX_SECOND = 31;
 export const IPV4_CLASS_C_FIRST = 192;
 export const IPV4_CLASS_C_SECOND = 168;
+
+/** Unspecified / "this" network IPv4 prefix. */
+export const IPV4_UNSPECIFIED_PREFIX = 0;
+
+/** CGNAT shared-address IPv4 prefix (RFC 6598). */
+export const IPV4_CGNAT_FIRST = 100;
+export const IPV4_CGNAT_MIN_SECOND = 64;
+export const IPV4_CGNAT_MAX_SECOND = 127;
+
+/** Link-local IPv4 prefix, including cloud metadata (169.254.169.254). */
+export const IPV4_LINK_LOCAL_FIRST = 169;
+export const IPV4_LINK_LOCAL_SECOND = 254;
+
+/** IETF protocol assignment IPv4 block 192.0.0.0/24. */
+export const IPV4_IETF_SECOND = 0;
+export const IPV4_IETF_THIRD = 0;
+
+/** Benchmarking IPv4 block 198.18.0.0/15. */
+export const IPV4_BENCHMARK_FIRST = 198;
+export const IPV4_BENCHMARK_MIN_SECOND = 18;
+export const IPV4_BENCHMARK_MAX_SECOND = 19;
+
+/** Multicast IPv4 prefix (224.0.0.0/4). */
+export const IPV4_MULTICAST_MIN = 224;
+
+/** Cloud metadata IPv4 host. */
+export const IPV4_METADATA_HOST = "169.254.169.254";
+
+/** IPv6 unique-local first-hextet mask (fc00::/7). */
+export const IPV6_ULA_MASK = 0xfe00;
+export const IPV6_ULA_VALUE = 0xfc00;
+
+/** IPv6 link-local first-hextet mask (fe80::/10). */
+export const IPV6_LINK_LOCAL_MASK = 0xffc0;
+export const IPV6_LINK_LOCAL_VALUE = 0xfe80;
+
+/** IPv6 multicast first-hextet mask (ff00::/8). */
+export const IPV6_MULTICAST_MASK = 0xff00;
+export const IPV6_MULTICAST_VALUE = 0xff00;
+
+/** IPv4-mapped IPv6 marker hextet. */
+export const IPV6_MAPPED_MARKER = 0xffff;
+
+/** Minimum BYOK API key length accepted at invoke time. */
+export const MIN_API_KEY_LENGTH = 8;
+
+/** Cloud metadata hostnames blocked by the SSRF guard. */
+export const METADATA_HOSTNAMES: ReadonlySet<string> = new Set<string>([
+  "metadata",
+  "metadata.google.internal",
+  "metadata.goog",
+  "instance-data",
+]);

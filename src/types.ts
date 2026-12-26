@@ -54,10 +54,27 @@ export interface ModelProfile {
   readonly estimatedLatencyMs: number;
   /** Optional explicit HTTP endpoint URL (required for local/custom endpoints). */
   readonly endpoint?: string;
+  /**
+   * OpenAI-compatible custom endpoint base URL (for example `https://llm.example.com/v1`).
+   * Used by provider `"custom"`. `/chat/completions` is appended when omitted.
+   */
+  readonly customBaseUrl?: string;
   /** Optional explicit API key passed by the caller (never read implicitly from process.env). */
   readonly apiKey?: string;
   /** Optional static HTTP headers merged into adapter requests. */
   readonly headers?: Readonly<Record<string, string>>;
+  /** Optional per-model HTTP timeout in milliseconds. */
+  readonly timeoutMs?: number;
+  /**
+   * Explicit opt-in for contracted self-hosted or local deployments.
+   * When false or omitted, private/loopback/link-local/metadata destinations are rejected.
+   */
+  readonly allowPrivateNetwork?: boolean;
+  /**
+   * Explicit opt-in for plaintext HTTP. HTTPS is required unless this is true.
+   * Documented for contracted local/self-hosted deployments only.
+   */
+  readonly allowInsecureHttp?: boolean;
   /** Optional tie-breaking priority (higher value preferred within the same tier and cost). */
   readonly priority?: number;
 }
@@ -223,6 +240,8 @@ export interface AdapterInvokeOptions {
   readonly fetchImpl: typeof fetch;
   /** Optional deterministic Tier 0 handler when provider is "deterministic". */
   readonly deterministicHandler?: (request: ExecutionRequest) => string | Promise<string>;
+  /** Optional DNS lookup override used by the SSRF guard in tests. */
+  readonly lookupImpl?: (hostname: string) => Promise<readonly string[]>;
 }
 
 /** Pluggable provider adapter interface. */

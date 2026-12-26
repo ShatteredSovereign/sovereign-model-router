@@ -11,6 +11,7 @@ import { DEFAULT_POLICY_STATE_FILE, loadPolicyState, savePolicyState } from "./p
 import { authorizeSeatRequest } from "./seatPolicyAuthorize.js";
 import type { SeatPolicyEngine, SeatPolicyRequest } from "./seatPolicyEngine.js";
 import { DEFAULT_REFERENCE_MODELS } from "./defaultCatalog.js";
+import { redactText } from "./secretRedact.js";
 import type { CliIo } from "./types.js";
 
 type Flags = ReadonlyMap<string, string | boolean>;
@@ -158,6 +159,6 @@ export async function runPolicyCli(positionals: readonly string[], flags: Flags,
   try {
     return await handler(flags, io);
   } catch (err) {
-    return fail(io, `Policy command failed: ${err instanceof Error ? err.message : String(err)}`);
+    return fail(io, `Policy command failed: ${redactText(err instanceof Error ? err.message : String(err))}`);
   }
 }

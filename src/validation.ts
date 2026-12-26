@@ -28,7 +28,7 @@ import type {
   TaskSignals,
 } from "./types.js";
 import { validateCircuitBreaker } from "./breakerValidation.js";
-import { isLocalEndpointUrl, tryParseUrl } from "./endpointLocal.js";
+import { validateModelEndpoints } from "./endpointValidation.js";
 
 export { isLocalEndpointUrl } from "./endpointLocal.js";
 
@@ -83,29 +83,6 @@ interface ValidationSink {
   readonly prefix: string;
   readonly errors: string[];
   readonly warnings: string[];
-}
-
-function checkParsedEndpoint(parsed: URL, model: Partial<ModelProfile>, sink: ValidationSink): void {
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    sink.errors.push(`${sink.prefix}.endpoint must use http: or https:.`);
-  }
-  if (model.local === true && model.endpoint && !isLocalEndpointUrl(model.endpoint)) {
-    sink.warnings.push(`${sink.prefix} is marked local=true but endpoint host "${parsed.hostname}" is not loopback/private.`);
-  }
-}
-
-function validateEndpoint(model: Partial<ModelProfile>, sink: ValidationSink): void {
-  if (model.endpoint === undefined) return;
-  if (!isNonEmptyString(model.endpoint)) {
-    sink.errors.push(`${sink.prefix}.endpoint must be a non-empty URL string.`);
-    return;
-  }
-  const parsed = tryParseUrl(model.endpoint);
-  if (!parsed) {
-    sink.errors.push(`${sink.prefix}.endpoint is not a valid URL.`);
-    return;
-  }
-  checkParsedEndpoint(parsed, model, sink);
 }
 
 function validateCapabilities(capabilities: unknown, prefix: string, errors: string[]): void {
@@ -188,7 +165,7 @@ function validateSingleModel(entry: unknown, seenIds: Set<string>, sink: Validat
   validateModelClassification(m, sink.prefix, sink.errors);
   validateCapabilities(m.capabilities, sink.prefix, sink.errors);
   validateModelNumericFields(m, sink.prefix, sink.errors);
-  validateEndpoint(m, sink);
+  validateModelEndpoints(m, sink);
   validateHeaders(m.headers, sink.prefix, sink.errors);
 }
 

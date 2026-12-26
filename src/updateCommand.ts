@@ -41,7 +41,13 @@ function parseUpdateFlags(command: string, args: readonly string[]): UpdateFlags
   const unknown = args.find((a) => !ALLOWED_FLAGS.has(a));
   const flags = new Set(args);
   const base = { json: flags.has("--json"), dryRun: flags.has("--dry-run") };
-  if (unknown !== undefined) return { ...base, apply: false, error: `Unknown option for ${command}: ${unknown}` };
+  if (unknown !== undefined) {
+    return {
+      ...base,
+      apply: false,
+      error: `Unknown option for ${command}: ${unknown}. Run "sovereign-model-router --help" for usage.`,
+    };
+  }
   if (command === "check-update" && base.dryRun && !flags.has("--apply")) {
     return { ...base, apply: false, error: "--dry-run requires --apply (or use the update command)" };
   }

@@ -16,6 +16,18 @@ function jsonFetch(body: unknown, status = 200): typeof fetch {
     });
 }
 
+const publicLookup = async (): Promise<readonly string[]> => ["1.1.1.1"];
+
+function invokeOpts(fetchImpl: typeof fetch, extra: Partial<AdapterInvokeOptions> = {}): AdapterInvokeOptions {
+  return {
+    timeoutMs: 5000,
+    maxResponseBytes: 65536,
+    fetchImpl,
+    lookupImpl: publicLookup,
+    ...extra,
+  };
+}
+
 const baseRequest: ExecutionRequest = {
   prompt: "Reconcile ledger",
   systemPrompt: "Return JSON",
@@ -32,7 +44,7 @@ describe("built-in provider adapters", () => {
     const adapter = resolveAdapter("openai-compatible", builtIns);
     const model: ModelProfile = {
       ...(DEFAULT_REFERENCE_MODELS[3] as ModelProfile),
-      apiKey: "test-key",
+      apiKey: "test-key-ok",
       headers: { "x-custom": "1" },
     };
     const res = await adapter.invoke(
@@ -41,14 +53,10 @@ describe("built-in provider adapters", () => {
         ...baseRequest,
         images: [{ mimeType: "image/png", base64Data: "AAAA" }],
       },
-      {
-        timeoutMs: 5000,
-        maxResponseBytes: 65536,
-        fetchImpl: jsonFetch({
-          choices: [{ message: { content: '{"balanced":true}' } }],
-          usage: { prompt_tokens: 120, completion_tokens: 15 },
-        }),
-      },
+      invokeOpts(jsonFetch({
+        choices: [{ message: { content: '{"balanced":true}' } }],
+        usage: { prompt_tokens: 120, completion_tokens: 15 },
+      })),
     );
     expect(res.content).toBe('{"balanced":true}');
     expect(res.inputTokens).toBe(120);
@@ -62,26 +70,18 @@ describe("built-in provider adapters", () => {
       id: "claude",
       provider: "anthropic",
       endpoint: "https://api.anthropic.com/v1/messages",
-      apiKey: "ant-key",
+      apiKey: "ant-key-ok",
     };
-    const res = await adapter.invoke(model, baseRequest, {
-      timeoutMs: 5000,
-      maxResponseBytes: 65536,
-      fetchImpl: jsonFetch({
-        content: [{ type: "text", text: "ok-anthropic" }],
-        usage: { input_tokens: 90, output_tokens: 12 },
-      }),
-    });
+    const res = await adapter.invoke(model, baseRequest, invokeOpts(jsonFetch({
+      content: [{ type: "text", text: "ok-anthropic" }],
+      usage: { input_tokens: 90, output_tokens: 12 },
+    })));
     expect(res.content).toBe("ok-anthropic");
 
     const resMinimal = await adapter.invoke(
       model,
       { prompt: "hi", signals: {} },
-      {
-        timeoutMs: 5000,
-        maxResponseBytes: 65536,
-        fetchImpl: jsonFetch({ content: [] }),
-      },
+      invokeOpts(jsonFetch({ content: [] })),
     );
     expect(resMinimal.content).toBe("");
     expect(res.inputTokens).toBe(90);
@@ -95,16 +95,12 @@ describe("built-in provider adapters", () => {
       provider: "gemini",
       modelId: "gemini-2.5-flash",
       endpoint: "https://generativelanguage.googleapis.com/v1beta/models",
-      apiKey: "gem-key",
+      apiKey: "gem-key-ok",
     };
-    const res = await adapter.invoke(model, baseRequest, {
-      timeoutMs: 5000,
-      maxResponseBytes: 65536,
-      fetchImpl: jsonFetch({
-        candidates: [{ content: { parts: [{ text: "ok-gemini" }] } }],
-        usageMetadata: { promptTokenCount: 80, candidatesTokenCount: 10 },
-      }),
-    });
+    const res = await adapter.invoke(model, baseRequest, invokeOpts(jsonFetch({
+      candidates: [{ content: { parts: [{ text: "ok-gemini" }] } }],
+      usageMetadata: { promptTokenCount: 80, candidatesTokenCount: 10 },
+    })));
     expect(res.content).toBe("ok-gemini");
 
     const directUrlModel: ModelProfile = {
@@ -114,11 +110,7 @@ describe("built-in provider adapters", () => {
     const res2 = await adapter.invoke(
       directUrlModel,
       { prompt: "hi", signals: {} },
-      {
-        timeoutMs: 5000,
-        maxResponseBytes: 65536,
-        fetchImpl: jsonFetch({ candidates: [{ content: { parts: [{}] } }] }),
-      },
+      invokeOpts(jsonFetch({ candidates: [{ content: { parts: [{}] } }] })),
     );
     expect(res2.content).toBe("");
     expect(res.outputTokens).toBe(10);
@@ -127,15 +119,11 @@ describe("built-in provider adapters", () => {
   it("invokes ollama adapter", async () => {
     const adapter = resolveAdapter("ollama", builtIns);
     const model = DEFAULT_REFERENCE_MODELS[1] as ModelProfile;
-    const res = await adapter.invoke(model, baseRequest, {
-      timeoutMs: 5000,
-      maxResponseBytes: 65536,
-      fetchImpl: jsonFetch({
-        message: { role: "assistant", content: "ok-ollama" },
-        prompt_eval_count: 55,
-        eval_count: 9,
-      }),
-    });
+    const res = await adapter.invoke(model, baseRequest, invokeOpts(jsonFetch({
+      message: { role: "assistant", content: "ok-ollama" },
+      prompt_eval_count: 55,
+      eval_count: 9,
+    })));
     expect(res.content).toBe("ok-ollama");
     expect(res.inputTokens).toBe(55);
   });
@@ -143,34 +131,25 @@ describe("built-in provider adapters", () => {
   it("invokes deterministic Tier 0 adapter and rejects missing handler", async () => {
     const adapter = resolveAdapter("deterministic", builtIns);
     const model = DEFAULT_REFERENCE_MODELS[0] as ModelProfile;
-    const ok = await adapter.invoke(model, baseRequest, {
-      timeoutMs: 5000,
-      maxResponseBytes: 65536,
-      fetchImpl: jsonFetch({}),
+    const ok = await adapter.invoke(model, baseRequest, invokeOpts(jsonFetch({}), {
       deterministicHandler: () => "parsed-locally",
-    });
+    }));
     expect(ok.content).toBe("parsed-locally");
 
     await expect(
-      adapter.invoke(model, baseRequest, {
-        timeoutMs: 5000,
-        maxResponseBytes: 65536,
-        fetchImpl: jsonFetch({}),
-      }),
+      adapter.invoke(model, baseRequest, invokeOpts(jsonFetch({}))),
     ).rejects.toThrow(ProviderHttpError);
   });
 
   it("throws clear ProviderHttpError on malformed provider payloads and missing adapters", async () => {
-    const opts: AdapterInvokeOptions = {
-      timeoutMs: 5000,
-      maxResponseBytes: 65536,
-      fetchImpl: jsonFetch({ unexpected: true }),
-    };
-    await expect(resolveAdapter("openai-compatible", builtIns).invoke(DEFAULT_REFERENCE_MODELS[3] as ModelProfile, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
-    await expect(resolveAdapter("anthropic", builtIns).invoke({ ...(DEFAULT_REFERENCE_MODELS[3] as ModelProfile), provider: "anthropic" }, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
-    await expect(resolveAdapter("gemini", builtIns).invoke({ ...(DEFAULT_REFERENCE_MODELS[3] as ModelProfile), provider: "gemini" }, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
+    const opts = invokeOpts(jsonFetch({ unexpected: true }));
+    const keyed = { ...(DEFAULT_REFERENCE_MODELS[3] as ModelProfile), apiKey: "test-key-ok" };
+    await expect(resolveAdapter("openai-compatible", builtIns).invoke(keyed, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
+    await expect(resolveAdapter("anthropic", builtIns).invoke({ ...keyed, provider: "anthropic" }, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
+    await expect(resolveAdapter("gemini", builtIns).invoke({ ...keyed, provider: "gemini" }, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
     await expect(resolveAdapter("ollama", builtIns).invoke(DEFAULT_REFERENCE_MODELS[1] as ModelProfile, baseRequest, opts)).rejects.toThrow(ProviderHttpError);
-    expect(() => resolveAdapter("custom", builtIns)).toThrow(ProviderHttpError);
+    expect(builtIns.has("custom")).toBe(true);
+    expect(() => resolveAdapter("custom", new Map())).toThrow(ProviderHttpError);
   });
 });
 
@@ -190,12 +169,12 @@ describe("built-in provider adapters", () => {
       provider: "anthropic",
       modelId: "claude-test",
       endpoint: "https://api.anthropic.com/v1/messages",
-      apiKey: "k",
+      apiKey: "ant-key-ok",
       headers: JSON.parse('{"__proto__": {"anthropic-version": "evil"}}') as Record<string, string>,
     };
-    await adapter.invoke(model, baseRequest, { timeoutMs: 5000, maxResponseBytes: 65536, fetchImpl });
+    await adapter.invoke(model, baseRequest, invokeOpts(fetchImpl));
     expect(seen?.["anthropic-version"]).toBe("2023-06-01");
-    expect(seen?.["x-api-key"]).toBe("k");
+    expect(seen?.["x-api-key"]).toBe("ant-key-ok");
   });
 
 describe("postJsonBounded", () => {
