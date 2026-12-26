@@ -5,6 +5,7 @@
  */
 import { constants as fsConstants } from "node:fs";
 import * as fs from "node:fs/promises";
+import { assertSafeUserPath } from "./inputGuards.js";
 
 function errorCode(err: unknown): string | undefined {
   if (typeof err !== "object" || err === null) return undefined;
@@ -28,6 +29,7 @@ async function assertNotSymlink(filePath: string): Promise<void> {
  * Reads a regular file with a byte ceiling and without following symlinks (FM-031).
  */
 export async function readBoundedRegularFile(filePath: string, maxBytes: number): Promise<string> {
+  assertSafeUserPath(filePath);
   await assertNotSymlink(filePath);
   const noFollow = typeof fsConstants.O_NOFOLLOW === "number" ? fsConstants.O_NOFOLLOW : 0;
   const fh = await fs.open(filePath, fsConstants.O_RDONLY | noFollow);
@@ -43,6 +45,7 @@ export async function readBoundedRegularFile(filePath: string, maxBytes: number)
 
 /** Throws when {@link filePath} exists and is a symlink. Missing paths are allowed. */
 export async function assertWritableNotSymlink(filePath: string): Promise<void> {
+  assertSafeUserPath(filePath);
   try {
     await assertNotSymlink(filePath);
   } catch (err) {

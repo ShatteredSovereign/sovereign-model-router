@@ -198,7 +198,7 @@ if (process.argv.includes("--write")) {
     "| Tier | Tasks Completed |",
     "| --- | --- |",
     "| Tier 0 (Deterministic / No-LLM) | " + summary.tierDistribution.tier0 + " |",
-    "| Tier 1 (Local GPU / Fast) | " + summary.tierDistribution.tier1 + " |",
+    "| Tier 1 (Fast / Cheap) | " + summary.tierDistribution.tier1 + " |",
     "| Tier 2 (Balanced Cloud) | " + summary.tierDistribution.tier2 + " |",
     "| Tier 3 (Frontier Reasoning) | " + summary.tierDistribution.tier3 + " |",
     "",

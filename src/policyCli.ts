@@ -154,7 +154,8 @@ export async function runPolicyCli(positionals: readonly string[], flags: Flags,
   const sub = positionals[1] ?? "inspect";
   const handler = POLICY_COMMANDS.get(sub);
   if (!handler) {
-    return fail(io, `Unknown policy subcommand "${sub}". Use inspect, check, register-seat, grant-override, or revoke-override.`);
+    io.stderr(`Unknown policy subcommand "${sub}". Use inspect, check, register-seat, grant-override, or revoke-override.\n`);
+    return 2;
   }
   try {
     return await handler(flags, io);

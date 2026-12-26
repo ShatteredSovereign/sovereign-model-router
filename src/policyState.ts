@@ -7,6 +7,7 @@
 import { randomBytes } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { parseJsonFailClosed } from "./jsonLoad.js";
 import { assertWritableNotSymlink, isNotFoundError, readBoundedRegularFile } from "./safeRead.js";
 import type { RoleTierPolicy, SeatRegistration } from "./policyConfig.js";
 import type { PolicyAuditEntry } from "./policyAudit.js";
@@ -54,7 +55,7 @@ export async function loadPolicyState(filePath: string): Promise<SeatPolicyEngin
     if (isNotFoundError(err)) return new SeatPolicyEngine();
     throw err;
   }
-  const parsed: unknown = JSON.parse(text);
+  const parsed: unknown = parseJsonFailClosed(text, "Policy state file");
   if (!isRecord(parsed)) throw new RangeError("Policy state file must contain a JSON object");
   const engine = new SeatPolicyEngine({ rolePolicies: rolePolicyMap(parsed["rolePolicies"]) });
   for (const seat of asArray<SeatRegistration>(parsed["seats"])) engine.registerSeat(seat);

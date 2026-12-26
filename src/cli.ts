@@ -5,6 +5,14 @@
  */
 import { handleUpdateCommand } from "./updateCommand.js";
 import { parseCliArgs, readNumFlag, readTierFlag } from "./cliArgs.js";
+import {
+  argvContainsNul,
+  CLI_USAGE_EXIT,
+  extraPositionalError,
+  helpVersionUsageError,
+  wantsHelp,
+  wantsVersion,
+} from "./cliHelp.js";
 import { loadPlanModels, loadSignalsFile, loadVerifyConfig } from "./cliFiles.js";
 import { runPolicyCli } from "./policyCli.js";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
@@ -143,12 +151,9 @@ const COMMANDS = new Map<string, CommandHandler>([
   ["policy", (pos, flags, io) => runPolicyCli(pos, flags, io)],
 ]);
 
-function isVersionRequested(flags: ReadonlyMap<string, string | boolean>): boolean {
-  return flags.get("--version") === true || flags.get("-v") === true;
-}
-
-function isHelpRequested(cmd: string | undefined, flags: ReadonlyMap<string, string | boolean>): boolean {
-  return !cmd || cmd === "help" || flags.get("--help") === true || flags.get("-h") === true;
+function writeHelp(io: CliIo): number {
+  io.stdout(formatHelp(io.isTty === true && io.isCi !== true));
+  return 0;
 }
 
 function dispatchParsedCli(
@@ -157,15 +162,13 @@ function dispatchParsedCli(
   io: CliIo,
 ): Promise<number> | number {
   const cmd = positionals[0];
-  if (isVersionRequested(flags)) {
-    io.stdout(`${PACKAGE_VERSION}\n`);
-    return 0;
+  if (!cmd) return writeHelp(io);
+  const extra = extraPositionalError(positionals);
+  if (extra) {
+    io.stderr(`${extra}\n`);
+    return CLI_USAGE_EXIT;
   }
-  if (isHelpRequested(cmd, flags)) {
-    io.stdout(formatHelp(io.isTty === true && io.isCi !== true));
-    return 0;
-  }
-  const handler = cmd ? COMMANDS.get(cmd) : undefined;
+  const handler = COMMANDS.get(cmd);
   if (typeof handler !== "function") {
     io.stderr(`Unknown command "${String(cmd)}". Run "sovereign-model-router --help" for usage.\n`);
     return 1;
@@ -173,14 +176,30 @@ function dispatchParsedCli(
   return handler(positionals, flags, io);
 }
 
+function usageFail(io: CliIo, message: string): number {
+  io.stderr(`${message}\n`);
+  return CLI_USAGE_EXIT;
+}
+
+function dispatchMeta(argv: readonly string[], io: CliIo): number | null {
+  if (argvContainsNul(argv)) return usageFail(io, "CLI arguments must not contain NUL bytes.");
+  const metaError = helpVersionUsageError(argv);
+  if (metaError) return usageFail(io, metaError);
+  if (wantsVersion(argv)) {
+    io.stdout(`${PACKAGE_VERSION}\n`);
+    return 0;
+  }
+  if (wantsHelp(argv) || argv.length === 0) return writeHelp(io);
+  return null;
+}
+
 async function dispatchCli(argv: readonly string[], io: CliIo): Promise<number> {
+  const meta = dispatchMeta(argv, io);
+  if (meta !== null) return meta;
   if (argv[0] === "check-update") return handleUpdateCommand("check-update", argv.slice(1), io);
   if (argv[0] === "update") return handleUpdateCommand("update", argv.slice(1), io);
   const parsed = parseCliArgs(argv);
-  if (!parsed.ok) {
-    io.stderr(`${parsed.error}\n`);
-    return 1;
-  }
+  if (!parsed.ok) return usageFail(io, parsed.error);
   return dispatchParsedCli(parsed.positionals, parsed.flags, io);
 }
 

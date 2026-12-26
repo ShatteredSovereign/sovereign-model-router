@@ -100,7 +100,7 @@ describe("policy CLI", () => {
     expect((await run(["policy", "revoke-override"])).code).toBe(1);
     expect((await run(["policy", "revoke-override", "--override", "ovr-9", "--granted-by", "book-1"])).code).toBe(1);
     const unknown = await run(["policy", "frobnicate"]);
-    expect(unknown.code).toBe(1);
+    expect(unknown.code).toBe(2);
     expect(unknown.err).toContain("Unknown policy subcommand");
   });
 

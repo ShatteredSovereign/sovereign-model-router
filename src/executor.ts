@@ -36,6 +36,7 @@ import type {
   RoutingDecision,
   VerifierFn,
 } from "./types.js";
+import { executionRequestProblem } from "./inputGuards.js";
 import { validateRouterConfig } from "./validation.js";
 
 /** Runtime execution options for {@link routeAndExecute}. */
@@ -227,6 +228,23 @@ function buildInvokeOptions(limits: ResolvedLimits, options: ExecuteOptions): Ad
   };
 }
 
+function failClosedResult(
+  startedMs: number,
+  finishedMs: number,
+  signals: ExecutionRequest["signals"],
+  error: string,
+): ExecuteResult {
+  const emptyDecision = planRoute([], signals);
+  const auditLog = buildAuditLog({ startedMs, finishedMs, decision: emptyDecision, attempts: [], winningResponse: null });
+  return { ok: false, response: null, auditLog, error };
+}
+
+function preflightError(config: RouterConfig, request: ExecutionRequest): string | null {
+  const validation = validateRouterConfig(config);
+  if (!validation.valid) return `Invalid router config: ${validation.errors.join("; ")}`;
+  return executionRequestProblem(request);
+}
+
 /**
  * Plans a deterministic route and executes candidates from cheapest eligible tier upward,
  * escalating only on verification failure or transient provider errors.
@@ -238,12 +256,8 @@ export async function routeAndExecute(
 ): Promise<ExecuteResult> {
   const now = options.now ?? (() => Date.now());
   const startedMs = now();
-  const validation = validateRouterConfig(config);
-  if (!validation.valid) {
-    const emptyDecision = planRoute([], request.signals);
-    const auditLog = buildAuditLog({ startedMs, finishedMs: now(), decision: emptyDecision, attempts: [], winningResponse: null });
-    return { ok: false, response: null, auditLog, error: `Invalid router config: ${validation.errors.join("; ")}` };
-  }
+  const blocked = preflightError(config, request);
+  if (blocked) return failClosedResult(startedMs, now(), request.signals, blocked);
 
   const decision = planRoute(config.models, request.signals);
   const limits = resolveLimits(config, request);

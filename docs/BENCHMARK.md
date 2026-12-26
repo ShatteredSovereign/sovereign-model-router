@@ -34,6 +34,6 @@ Synthetic workload: 30% Tier 0 deterministic-eligible documents, 42% standard Ti
 | Tier | Tasks Completed |
 | --- | --- |
 | Tier 0 (Deterministic / No-LLM) | 311 |
-| Tier 1 (Local GPU / Fast) | 396 |
+| Tier 1 (Fast / Cheap) | 396 |
 | Tier 2 (Balanced Cloud) | 179 |
 | Tier 3 (Frontier Reasoning) | 114 |
