@@ -160,8 +160,17 @@ export function validateNumericCliFlags(flags: ReadonlyMap<string, string | bool
     ?? firstFlagError(flags, TIER_FLAGS, parseTierFlag);
 }
 
+function nulArgError(argv: readonly string[]): string | null {
+  for (const arg of argv) {
+    if (arg.includes("\0")) return "CLI arguments must not contain NUL bytes.";
+  }
+  return null;
+}
+
 /** Parses argv into positionals and flags, rejecting unknown flags and missing values. */
 export function parseCliArgs(argv: readonly string[]): CliParseResult {
+  const nulError = nulArgError(argv);
+  if (nulError) return { ok: false, error: nulError };
   const positionals: string[] = [];
   const flags = new Map<string, string | boolean>();
   for (let i = 0; i < argv.length; i += 1) {

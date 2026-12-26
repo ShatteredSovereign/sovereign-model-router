@@ -224,3 +224,15 @@ export const METADATA_HOSTNAMES: ReadonlySet<string> = new Set<string>([
   "metadata.goog",
   "instance-data",
 ]);
+
+/** CLI usage / unknown-flag failures exit with this status (fail closed). */
+export const CLI_USAGE_EXIT = 2;
+
+/** Maximum JSON nesting depth accepted from config, signals, policy, and provider payloads. */
+export const MAX_JSON_DEPTH = 32;
+
+/** Maximum prompt or system-prompt length in UTF-16 code units. */
+export const MAX_PROMPT_CHARS = 1_048_576;
+
+/** Maximum base64 image payload length accepted on an execution request. */
+export const MAX_IMAGE_BASE64_CHARS = 8_388_608;

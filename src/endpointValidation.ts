@@ -6,6 +6,7 @@
 import { METADATA_HOSTNAMES, MAX_TIMEOUT_MS, MIN_TIMEOUT_MS } from "./constants.js";
 import { isLocalEndpointUrl, tryParseUrl } from "./endpointLocal.js";
 import { isBlockedIpLiteral, stripIpBrackets } from "./ipClassify.js";
+import { containsNul } from "./inputGuards.js";
 import type { ModelProfile } from "./types.js";
 
 /** Collects endpoint validation errors and warnings. */
@@ -59,6 +60,10 @@ function validateUrlField(
   if (raw === undefined) return;
   if (!isNonEmptyString(raw)) {
     sink.errors.push(`${sink.prefix}.${field} must be a non-empty URL string.`);
+    return;
+  }
+  if (containsNul(raw)) {
+    sink.errors.push(`${sink.prefix}.${field} must not contain NUL bytes.`);
     return;
   }
   const parsed = tryParseUrl(raw);

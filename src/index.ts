@@ -72,6 +72,15 @@ export {
 } from "./validation.js";
 export { validateTaskSignals } from "./signalValidation.js";
 export type { TaskSignalsValidationResult } from "./signalValidation.js";
+export { parseJsonFailClosed } from "./jsonLoad.js";
+export {
+  assertSafeUserPath,
+  containsNul,
+  executionRequestProblem,
+  jsonExceedsDepth,
+  userPathProblem,
+} from "./inputGuards.js";
+export { CLI_USAGE_EXIT, MAX_JSON_DEPTH, MAX_PROMPT_CHARS } from "./constants.js";
 export {
   DEFAULT_BATCH_CONCURRENCY,
   DEFAULT_BATCH_MAX_RETRIES,

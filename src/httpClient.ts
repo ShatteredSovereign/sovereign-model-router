@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 import { HTTP_FORBIDDEN, HTTP_UNAUTHORIZED, TRANSIENT_HTTP_STATUSES } from "./constants.js";
+import { parseJsonFailClosed } from "./jsonLoad.js";
 import { collectHeaderSecrets, redactText } from "./secretRedact.js";
 
 /** Structured error thrown by provider HTTP calls with retryability metadata. */
@@ -144,9 +145,10 @@ export async function postJsonBounded(options: PostJsonOptions): Promise<Bounded
 
     let data: unknown;
     try {
-      data = JSON.parse(rawText);
-    } catch {
-      throw new ProviderHttpError("Upstream returned invalid JSON response", false, response.status);
+      data = parseJsonFailClosed(rawText, "Upstream response");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "Upstream returned invalid JSON response";
+      throw new ProviderHttpError(detail, false, response.status);
     }
     return { status: response.status, data, latencyMs };
   } catch (err) {

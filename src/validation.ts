@@ -29,6 +29,7 @@ import type {
 } from "./types.js";
 import { validateCircuitBreaker } from "./breakerValidation.js";
 import { validateModelEndpoints } from "./endpointValidation.js";
+import { containsNul } from "./inputGuards.js";
 
 export { isLocalEndpointUrl } from "./endpointLocal.js";
 
@@ -61,6 +62,13 @@ function isNonNegativeFinite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+function headerEntryProblem(key: string, value: unknown, prefix: string): string | null {
+  if (isPrototypeKey(key)) return `${prefix}.headers contains forbidden key "${key}".`;
+  if (typeof value !== "string") return `${prefix}.headers["${key}"] must be a string.`;
+  if (containsNul(key) || containsNul(value)) return `${prefix}.headers["${key}"] must not contain NUL bytes.`;
+  return null;
+}
+
 function validateHeaders(headers: unknown, prefix: string, errors: string[]): void {
   if (headers === undefined) {
     return;
@@ -70,12 +78,8 @@ function validateHeaders(headers: unknown, prefix: string, errors: string[]): vo
     return;
   }
   for (const [k, v] of Object.entries(headers)) {
-    if (isPrototypeKey(k)) {
-      errors.push(`${prefix}.headers contains forbidden key "${k}".`);
-    }
-    if (typeof v !== "string") {
-      errors.push(`${prefix}.headers["${k}"] must be a string.`);
-    }
+    const problem = headerEntryProblem(k, v, prefix);
+    if (problem) errors.push(problem);
   }
 }
 
@@ -104,6 +108,8 @@ function isNonEmptyString(value: unknown): value is string {
 function validateModelId(id: unknown, prefix: string, seenIds: Set<string>, errors: string[]): void {
   if (!isNonEmptyString(id)) {
     errors.push(`${prefix}.id must be a non-empty string.`);
+  } else if (containsNul(id)) {
+    errors.push(`${prefix}.id must not contain NUL bytes.`);
   } else if (isPrototypeKey(id)) {
     errors.push(`${prefix}.id uses forbidden prototype key "${id}".`);
   } else if (seenIds.has(id)) {
@@ -122,9 +128,13 @@ function validateIdentityFields(
   validateModelId(m.id, prefix, seenIds, errors);
   if (!isNonEmptyString(m.name)) {
     errors.push(`${prefix}.name must be a non-empty string.`);
+  } else if (containsNul(m.name)) {
+    errors.push(`${prefix}.name must not contain NUL bytes.`);
   }
   if (!isNonEmptyString(m.modelId)) {
     errors.push(`${prefix}.modelId must be a non-empty string.`);
+  } else if (containsNul(m.modelId)) {
+    errors.push(`${prefix}.modelId must not contain NUL bytes.`);
   }
 }
 

@@ -6,6 +6,7 @@
 import {
   DEFAULT_PROVIDER_ENDPOINTS,
   MAX_COMPLEXITY_SCORE,
+  VALID_PROVIDERS,
   RANK_COST_WEIGHT,
   RANK_PRIORITY_WEIGHT,
   RANK_TIER_MISMATCH_PENALTY,
@@ -227,6 +228,9 @@ function checkContextLimit(model: ModelProfile, totalTokens: number, reasons: st
 
 function evaluateModelFilters(model: ModelProfile, ctx: FilterContext): string[] {
   const reasons: string[] = [];
+  if (!VALID_PROVIDERS.has(model.provider)) {
+    reasons.push(`Unknown provider "${String(model.provider)}"`);
+  }
   checkLocalOnlyFilter(model, ctx.signals, reasons);
   checkTierFilters(model, ctx.signals, reasons);
   checkBudgetFilters(model, ctx.signals, ctx.estimatedCostUsd, reasons);

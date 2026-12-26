@@ -104,7 +104,7 @@ sovereign-model-router update
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
 ```
 
-Unknown CLI flags exit non-zero and print a usage hint on stderr.
+Unknown CLI flags, missing flag values, and trailing arguments after `--help` or `--version` exit `2` and print a usage hint on stderr.
 
 ## Owner Role and Seat Model Tier Policies
 

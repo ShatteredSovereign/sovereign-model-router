@@ -5,6 +5,7 @@
  */
 import { DEFAULT_REFERENCE_MODELS } from "./defaultCatalog.js";
 import { formatValidation, getCrossHintForPath } from "./format.js";
+import { parseJsonFailClosed } from "./jsonLoad.js";
 import { readBoundedRegularFile } from "./safeRead.js";
 import { validateTaskSignals } from "./signalValidation.js";
 import type { CliIo, RouterConfig, TaskSignals } from "./types.js";
@@ -16,7 +17,7 @@ async function readJsonFile(filePath: string, io: CliIo): Promise<unknown> {
   const hint = getCrossHintForPath(filePath);
   try {
     const raw = await readBoundedRegularFile(filePath, MAX_CLI_JSON_BYTES);
-    return JSON.parse(raw);
+    return parseJsonFailClosed(raw, "JSON file");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     io.stderr(`Failed to read JSON file "${filePath}": ${msg}\n`);
