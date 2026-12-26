@@ -15,7 +15,7 @@ import type {
 /** Formats CLI help text, adding non-intrusive Star + Feedback links only on interactive TTY. */
 export function formatHelp(interactive: boolean): string {
   const lines = [
-    `${PACKAGE_NAME} v${PACKAGE_VERSION}`,
+    `${PACKAGE_NAME} v${PACKAGE_VERSION}  (-h/--help, -v/--version)`,
     "",
     "Deterministic LLM model router with complexity scoring, local-only privacy enforcement, and verify-then-escalate execution.",
     "", "Usage:",

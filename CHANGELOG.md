@@ -15,6 +15,12 @@ All notable changes to `sovereign-model-router` are documented here.
 ### Security
 - Requests that claim a role without a registered `seatId` are denied, so a lower-tier seat cannot elevate itself by naming a higher role.
 
+### Fixed
+- CLI fail-closed parsing: unknown flags, missing flag values, and invalid numeric/tier values (`NaN`, `Infinity`, negatives, non-numeric strings) now exit non-zero instead of being ignored.
+- `--input` TaskSignals JSON is schema-validated so non-boolean `localOnly` and invalid budgets cannot silently disable privacy or cost caps.
+- `verify` rejects invalid `circuitBreaker` thresholds and prototype keys on the config object.
+- Policy state load/save refuses symlink paths (FM-031), matching config and signal file reads.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

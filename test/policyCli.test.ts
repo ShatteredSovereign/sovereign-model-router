@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -150,5 +150,17 @@ describe("policy CLI", () => {
     const streams = io();
     const code = await runCli(["policy", "inspect", "--state", dir], streams);
     expect(code).toBe(1);
+  });
+
+  it("refuses to load or overwrite a symlink policy state path", async () => {
+    const real = path.join(dir, "real-policy.json");
+    const link = path.join(dir, "link-policy.json");
+    await writeFile(real, JSON.stringify({ schemaVersion: 1, seats: [], rolePolicies: {}, overrides: [], audit: [] }), "utf8");
+    await symlink(real, link);
+    const streams = io();
+    expect(await runCli(["policy", "inspect", "--state", link], streams)).toBe(1);
+    expect(streams.err.join("")).toMatch(/symlink/);
+    const writeStreams = io();
+    expect(await runCli(["policy", "register-seat", "--seat", "s1", "--role", "intern", "--state", link], writeStreams)).toBe(1);
   });
 });

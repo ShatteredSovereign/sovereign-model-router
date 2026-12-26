@@ -7,6 +7,7 @@
 import { randomBytes } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { assertWritableNotSymlink, isNotFoundError, readBoundedRegularFile } from "./safeRead.js";
 import type { RoleTierPolicy, SeatRegistration } from "./policyConfig.js";
 import type { PolicyAuditEntry } from "./policyAudit.js";
 import type { TierOverride } from "./policyOverrides.js";
@@ -48,12 +49,11 @@ function asArray<T>(value: unknown): readonly T[] {
 export async function loadPolicyState(filePath: string): Promise<SeatPolicyEngine> {
   let text: string;
   try {
-    text = await fs.readFile(filePath, "utf8");
+    text = await readBoundedRegularFile(filePath, MAX_STATE_BYTES);
   } catch (err) {
-    if (isRecord(err) && err["code"] === "ENOENT") return new SeatPolicyEngine();
+    if (isNotFoundError(err)) return new SeatPolicyEngine();
     throw err;
   }
-  if (Buffer.byteLength(text, "utf8") > MAX_STATE_BYTES) throw new RangeError("Policy state file exceeds size limit");
   const parsed: unknown = JSON.parse(text);
   if (!isRecord(parsed)) throw new RangeError("Policy state file must contain a JSON object");
   const engine = new SeatPolicyEngine({ rolePolicies: rolePolicyMap(parsed["rolePolicies"]) });
@@ -81,6 +81,7 @@ function serializeState(engine: SeatPolicyEngine): string {
 
 /** Atomically writes the policy state (temp file in the same directory, then rename). */
 export async function savePolicyState(filePath: string, engine: SeatPolicyEngine): Promise<void> {
+  await assertWritableNotSymlink(filePath);
   const dir = path.dirname(path.resolve(filePath));
   const tmp = path.join(dir, `.${path.basename(filePath)}.${randomBytes(6).toString("hex")}.tmp`);
   const handle = await fs.open(tmp, "wx", 0o600);

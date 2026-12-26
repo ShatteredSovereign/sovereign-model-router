@@ -7,13 +7,18 @@
 ```text
 src/types.ts          (pure TypeScript contracts)
   <- src/constants.ts (named thresholds, hard bounds, endpoint maps)
+    <- src/endpointLocal.ts   (loopback / RFC1918 endpoint checks)
+    <- src/breakerValidation.ts (circuit-breaker config bounds)
     <- src/validation.ts      (config schema, prototype-key guard, local-host check)
+    <- src/signalValidation.ts (fail-closed TaskSignals JSON schema)
+    <- src/safeRead.ts        (bounded regular-file reads that refuse symlinks)
       <- src/scorer.ts        (deterministic complexity scorer & candidate planner)
       <- src/circuitBreaker.ts (in-memory per-model failure/cooldown Map)
       <- src/httpClient.ts    (bounded native fetch with AbortController & byte cap)
         <- src/providers.ts    (Map-dispatched provider adapters)
           <- src/executor.ts  (verify-then-escalate harness & RoutingAuditLog)
             <- src/index.ts   (public library barrel)
+            <- src/cliFiles.ts (bounded CLI config/signal file loading)
             <- src/cli.ts     (subcommand dispatcher)
               <- src/bin.ts   (CLI executable entry point)
 ```

@@ -9,14 +9,21 @@ import { PACKAGE_NAME, PACKAGE_VERSION } from "./constants.js";
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from "./updateNotice.js";
 
 const argv = process.argv.slice(2);
-const code = await runCli(argv, {
-  stdout: (text) => process.stdout.write(text),
-  stderr: (text) => process.stderr.write(text),
-  isTty: Boolean(process.stdout.isTTY),
-  isCi: Boolean(process.env["CI"]),
-  ...(process.argv[1] !== undefined ? { scriptPath: process.argv[1] } : {}),
-  env: process.env,
-});
+let code: number;
+try {
+  code = await runCli(argv, {
+    stdout: (text) => process.stdout.write(text),
+    stderr: (text) => process.stderr.write(text),
+    isTty: Boolean(process.stdout.isTTY),
+    isCi: Boolean(process.env["CI"]),
+    ...(process.argv[1] !== undefined ? { scriptPath: process.argv[1] } : {}),
+    env: process.env,
+  });
+} catch (err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`sovereign-model-router failed: ${msg}\n`);
+  code = 1;
+}
 
 const ageHint = buildAgeHintLine({
   toolName: PACKAGE_NAME,

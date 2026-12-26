@@ -104,4 +104,15 @@ describe("validateRouterConfig", () => {
     expect(res.errors.length).toBeGreaterThan(10);
     expect(res.warnings.length).toBe(1);
   });
+
+  it("rejects invalid circuitBreaker objects and accepts a valid breaker", () => {
+    expect(validateRouterConfig({
+      models: DEFAULT_REFERENCE_MODELS,
+      circuitBreaker: { failureThreshold: 0, cooldownMs: 10 },
+    }).valid).toBe(false);
+    expect(validateRouterConfig({
+      models: DEFAULT_REFERENCE_MODELS,
+      circuitBreaker: { failureThreshold: 2, cooldownMs: 1_000 },
+    }).valid).toBe(true);
+  });
 });

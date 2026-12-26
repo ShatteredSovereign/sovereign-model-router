@@ -162,7 +162,8 @@ function collectRequiredCapabilities(signals: TaskSignals): ModelCapability[] {
 }
 
 function checkLocalOnlyFilter(model: ModelProfile, signals: TaskSignals, reasons: string[]): void {
-  if (signals.localOnly !== true) {
+  const localOnly = (signals as { localOnly?: unknown }).localOnly;
+  if (localOnly === undefined || localOnly === false) {
     return;
   }
   if (!model.local) {
