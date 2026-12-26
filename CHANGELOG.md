@@ -2,6 +2,19 @@
 
 All notable changes to `sovereign-model-router` are documented here.
 
+## [Unreleased]
+
+### Added
+- Owner-controlled role and seat model tier policies (`SeatPolicyEngine`): seat roles `intern`, `bookkeeper`, `staff_accountant`, `senior_accountant`, `manager`, `partner`, `owner` with built-in ceilings (`fast` for intern/bookkeeper, `standard` for staff/senior, `frontier_reasoning` for manager/partner/owner), owner-configurable ceilings, model/provider allow and deny lists, and `onExceed` (`deny` by default, optional `downgrade`).
+- Temporary per-seat tier overrides, optionally scoped to one `clientId` and/or `engagementId`, with strict ISO-8601 `expiresAt`, `grantedBySeatId` (registered partner/owner only), and `reason`. Expired, revoked, malformed, or out-of-scope overrides fail closed.
+- Per-seat daily (UTC day) and monthly (UTC month) spend ceilings layered with `BudgetGuard` session/daily caps.
+- SHA-256 hash-chained policy audit log recording denials, downgrades, override grants/revocations, and seat budget blocks with seat, role, workstation, requested model, effective ceiling, and timestamp.
+- `createByokSession({ seatPolicy })` enforces the seat policy before routing or calling any provider when a request carries `seatId`, `role`, or `requestedModel`.
+- CLI: `policy inspect | check | register-seat | grant-override | revoke-override [--state <file>]`, persisting state atomically and refusing to load a tampered audit chain.
+
+### Security
+- Requests that claim a role without a registered `seatId` are denied, so a lower-tier seat cannot elevate itself by naming a higher role.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

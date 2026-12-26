@@ -137,3 +137,48 @@ export type {
   ModelRateEntry,
   TokenCostInput,
 } from "./rateTable.js";
+export { SeatPolicyEngine, TierPolicyDeniedError } from "./seatPolicyEngine.js";
+export type {
+  SeatPolicyDecision,
+  SeatPolicyEngineConfig,
+  SeatPolicyRequest,
+} from "./seatPolicyEngine.js";
+export {
+  authorizeSeatRequest,
+  checkSeatBudgets,
+  enforceSeatDecision,
+  recordSeatSpend,
+} from "./seatPolicyAuthorize.js";
+export {
+  POLICY_AUDIT_GENESIS_HASH,
+  PolicyAuditLog,
+  verifyPolicyAuditChain,
+} from "./policyAudit.js";
+export type { PolicyAuditEntry, PolicyAuditEvent, PolicyAuditInput } from "./policyAudit.js";
+export { buildRolePolicies, modelPassesLists, normalizeRolePolicy } from "./policyConfig.js";
+export type { RoleTierPolicy, SeatRegistration } from "./policyConfig.js";
+export {
+  isOverrideActive,
+  overrideMatchesScope,
+  validateOverrideGrant,
+} from "./policyOverrides.js";
+export type { PolicyScope, TierOverride, TierOverrideGrant } from "./policyOverrides.js";
+export {
+  DEFAULT_ROLE_TIER_CEILINGS,
+  isPolicyTierName,
+  isSafePolicyId,
+  isSeatRole,
+  maxPolicyTier,
+  modelFitsCeiling,
+  OVERRIDE_GRANTOR_ROLES,
+  parseStrictIsoTimestamp,
+  policyTierBounds,
+} from "./policyTiers.js";
+export type { OnExceedAction, PolicyTierName, SeatRole } from "./policyTiers.js";
+export { SeatBudgetExceededError, SeatSpendLedger } from "./seatSpend.js";
+export type { SeatSpendCaps, SeatSpendSnapshot } from "./seatSpend.js";
+export {
+  DEFAULT_POLICY_STATE_FILE,
+  loadPolicyState,
+  savePolicyState,
+} from "./policyState.js";
