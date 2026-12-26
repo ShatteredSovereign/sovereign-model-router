@@ -4,21 +4,25 @@
 [![PR Gate](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/pr-gate.yml/badge.svg)](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/pr-gate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Zero-dependency TypeScript LLM model router with deterministic complexity scoring, local-only privacy enforcement, and verify-then-escalate execution for Grok Build and Node.js.
+Zero-dependency TypeScript BYOK LLM model router for OpenAI, Anthropic, xAI, and Gemini, with deterministic complexity scoring and verify-then-escalate execution for Grok Build and Node.js.
 
 ![sovereign-model-router terminal demo](docs/demo.gif)
 
 ## Why This Exists
 
-Sending every extraction, classification, or reconciliation task straight to a frontier model wastes budget and leaks sensitive documents when a local parser or local GPU model would have succeeded. `sovereign-model-router` separates routing into three deterministic stages:
+Sending every extraction, classification, or reconciliation task straight to a frontier model wastes budget. `sovereign-model-router` is **BYOK out of the box**: you supply API keys for OpenAI, Anthropic, xAI, and Gemini, and the router scores each task, applies your constraints, and escalates only when verification fails.
+
+Routing has three deterministic stages:
 
 1. **Score & Plan (`scoreTaskComplexity`, `planRoute`):** Deterministically scores task volume, vision/multimodal needs, strict schema or math/accounting invariants, and multi-step reasoning, then ranks eligible models across four tiers:
-   - **Tier 0 (Deterministic / No-LLM):** local parser or rule engine bypass
-   - **Tier 1 (Local / Fast / Cheap):** local GPU servers (Ollama, vLLM, llama.cpp, OpenAI-compatible loopback) or low-cost models
+   - **Tier 0 (Deterministic / No-LLM):** parser or rule engine bypass
+   - **Tier 1 (Fast / Cheap):** low-cost BYOK models
    - **Tier 2 (Balanced):** mid-tier structured extraction and reasoning models
    - **Tier 3 (Frontier Reasoning):** high-capability models reserved for ambiguous tasks or failed-verification escalations
-2. **Enforce Hard Constraints:** `localOnly: true` blocks non-local models and also rejects models claiming `local: true` whose endpoint resolves outside loopback or RFC1918 private networks. Hard caps enforce `maxCostUsd`, `maxLatencyMs`, context windows, and required capabilities.
+2. **Enforce Hard Constraints:** optional `localOnly: true` restricts routing to profiles whose endpoint is loopback or RFC1918. Hard caps enforce `maxCostUsd`, `maxLatencyMs`, context windows, and required capabilities.
 3. **Verify-Then-Escalate (`routeAndExecute`):** Tries the cheapest eligible candidate first, runs a caller-supplied deterministic verifier (for example, JSON schema validation or debit=credit tie-out), and escalates to the next tier only on verification failure or transient provider errors (429, 5xx, timeout), with bounded retries, per-model circuit breakers, and a structured `RoutingAuditLog`.
+
+Custom adapters and self-hosted endpoints are available via consultation at `inquiries@infinitesystems.org`.
 
 ## Install
 
@@ -72,14 +76,16 @@ const result = await router.execute(
 console.log(result.ok, result.auditLog.selectedModelId, result.auditLog.totalEstimatedCostUsd);
 ```
 
+Pass BYOK credentials explicitly on each `ModelProfile.apiKey`. Library code never reads `process.env`.
+
 ## CLI Usage
 
 ```bash
 # Score task complexity deterministically
 npx sovereign-model-router score --tokens 12000 --schema --math
 
-# Dry-run routing plan with local-only privacy enforcement
-npx sovereign-model-router plan --tokens 2000 --local-only
+# Dry-run routing plan
+npx sovereign-model-router plan --tokens 2000
 
 # Plan against a custom router config file as JSON
 npx sovereign-model-router plan --config router.json --input signals.json --json
@@ -97,6 +103,8 @@ sovereign-model-router update
 # Generate a redacted pre-filled GitHub issue URL
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
 ```
+
+Unknown CLI flags exit non-zero and print a usage hint on stderr.
 
 ## Owner Role and Seat Model Tier Policies
 
@@ -134,15 +142,40 @@ Policy state defaults to `.sovereign-model-router-policy.json` (override with `-
 
 ## Built-In Provider Adapters
 
-All built-in adapters use native Node.js `fetch` with explicit `AbortController` timeouts and streaming `maxResponseBytes` caps. Pure library functions never read `process.env` implicitly; pass API keys and endpoints explicitly in `ModelProfile`.
+All built-in adapters use native Node.js `fetch` with explicit `AbortController` timeouts and streaming `maxResponseBytes` caps. Pure library functions never read `process.env` implicitly; pass API keys and endpoints explicitly in `ModelProfile`. Missing or rejected BYOK keys fail closed with a clear error. Keys are redacted from thrown errors, audit logs, and CLI diagnostics.
 
-- `deterministic` (Tier 0 local handler hook)
-- `openai-compatible` (OpenAI, vLLM, llama.cpp, LM Studio, OpenRouter, Together)
-- `xai` (xAI Grok)
+- `openai` (OpenAI Chat Completions)
 - `anthropic` (Claude `/v1/messages`)
-- `gemini` (Google Gemini `generateContent`)
-- `ollama` (Local Ollama `/api/chat`)
-- `custom` (register your own `ProviderAdapter` via `RouterConfig.adapters`)
+- `xai` (xAI Grok)
+- `gemini` (Google Gemini `generateContent`; key sent as `x-goog-api-key`, never in the URL)
+- `openai-compatible` / `openrouter` (OpenAI-compatible HTTPS APIs)
+- `custom` (OpenAI-compatible custom endpoint via `customBaseUrl`, optional headers, and per-model `timeoutMs`)
+- `deterministic` (Tier 0 handler hook)
+- `ollama` (loopback `/api/chat`; requires `allowPrivateNetwork` and `allowInsecureHttp`)
+
+### Custom OpenAI-compatible endpoints
+
+```ts
+const customModel = {
+  id: "contract-llm",
+  name: "Contracted gateway",
+  provider: "custom",
+  tier: 2,
+  local: false,
+  customBaseUrl: "https://llm.examplecorp.com/v1",
+  apiKey: "<YOUR_API_KEY>", // host app supplies the key; the library never reads process.env
+  headers: { "x-tenant": "acme" },
+  timeoutMs: 20_000,
+  modelId: "gateway-model",
+  capabilities: ["text", "json-schema"],
+  maxContextTokens: 32_768,
+  inputCostPer1kUsd: 0.001,
+  outputCostPer1kUsd: 0.002,
+  estimatedLatencyMs: 800,
+};
+```
+
+The custom adapter enforces HTTPS by default and a fail-closed SSRF guard that blocks non-HTTP(S) schemes plus private, loopback, link-local, and metadata destinations. Contracted self-hosted deployments may set `allowPrivateNetwork: true` and, only when required, `allowInsecureHttp: true`. Contact `inquiries@infinitesystems.org` for custom local or self-hosted AI integration.
 
 ## Benchmark Highlights
 
@@ -169,7 +202,7 @@ From [docs/BENCHMARK.md](docs/BENCHMARK.md) (seed `20261224`, Node `v24.24.0`, r
 
 ## Part of Infinite Systems
 
-`sovereign-model-router` is the **BYOK AI** model router for the Infinite Systems Sovereign Suite. You bring your own API keys. The router scores each task, applies your constraints, and escalates only when verification fails.
+`sovereign-model-router` is the **BYOK AI** model router for the Infinite Systems Sovereign Suite. You bring your own API keys for OpenAI, Anthropic, xAI, and Gemini. The router scores each task, applies your constraints, and escalates only when verification fails. Custom adapters and self-hosted endpoints are available via consultation at `inquiries@infinitesystems.org`.
 
 - [Infinite Systems home](https://infinitesystems.org)
 - [Open-source packages](https://infinitesystems.org/open-source)
@@ -180,3 +213,4 @@ From [docs/BENCHMARK.md](docs/BENCHMARK.md) (seed `20261224`, Node `v24.24.0`, r
 
 - Star on GitHub: https://github.com/ShatteredSovereign/sovereign-model-router
 - Report a bug or request a feature: `sovereign-model-router feedback --bug` or [GitHub Issues](https://github.com/ShatteredSovereign/sovereign-model-router/issues)
+- Custom self-hosted integration: `inquiries@infinitesystems.org`

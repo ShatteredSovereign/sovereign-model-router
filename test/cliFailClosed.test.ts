@@ -34,7 +34,14 @@ describe("CLI fail-closed parsing and hostile inputs", () => {
     const unknown = makeIo();
     expect(await runCli(["plan", "--tokens", "100", "--localonly"], unknown.io)).toBe(1);
     expect(unknown.stderr).toContain("Unknown flag");
+    expect(unknown.stderr).toContain("usage");
     expect(unknown.stderr).not.toMatch(/\n\s+at\s/);
+
+    const unknownLong = makeIo();
+    expect(await runCli(["score", "--not-a-real-flag"], unknownLong.io)).toBe(1);
+    expect(unknownLong.stderr).toContain("Unknown flag");
+    expect(unknownLong.stderr).toContain("--help");
+    expect(unknownLong.stdout).toBe("");
 
     const missing = makeIo();
     expect(await runCli(["plan", "--config"], missing.io)).toBe(1);
@@ -156,6 +163,7 @@ describe("CLI fail-closed parsing and hostile inputs", () => {
     const help = makeIo();
     expect(await runCli(["--help"], help.io)).toBe(0);
     expect(help.stdout).toContain("--version");
+    expect(help.stdout).toContain("BYOK");
 
     const missing = makeIo();
     expect(await runCli(["verify", path.join(dir, "missing.json")], missing.io)).toBe(1);

@@ -120,7 +120,10 @@ function parseFlagToken(
   const split = splitFlag(arg);
   if (VALUE_FLAGS.has(split.name)) return parseValueFlag(split, next, flags);
   if (BOOLEAN_FLAGS.has(split.name)) return parseBooleanFlag(split, flags);
-  return { consumed: 0, error: `Unknown flag "${split.name}".` };
+  return {
+    consumed: 0,
+    error: `Unknown flag "${split.name}". Run "sovereign-model-router --help" for usage.`,
+  };
 }
 
 function parseNumericFlag(name: string, raw: string): string | null {

@@ -6,6 +6,7 @@
  */
 import { runCli } from "./cli.js";
 import { PACKAGE_NAME, PACKAGE_VERSION } from "./constants.js";
+import { redactText } from "./secretRedact.js";
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from "./updateNotice.js";
 
 const argv = process.argv.slice(2);
@@ -21,7 +22,7 @@ try {
   });
 } catch (err) {
   const msg = err instanceof Error ? err.message : String(err);
-  process.stderr.write(`sovereign-model-router failed: ${msg}\n`);
+  process.stderr.write(`sovereign-model-router failed: ${redactText(msg)}\n`);
   code = 1;
 }
 

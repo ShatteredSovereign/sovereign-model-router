@@ -1,11 +1,14 @@
 /**
- * sovereign-model-router: zero-dependency TypeScript LLM model router with
- * deterministic complexity scoring, local-only privacy enforcement, and
+ * sovereign-model-router: zero-dependency TypeScript BYOK LLM model router with
+ * deterministic complexity scoring, constraint enforcement, and
  * verify-then-escalate execution.
  *
  * @packageDocumentation
  */
 export { createBuiltInAdapters, resolveAdapter } from "./providers.js";
+export { assertSafeEndpoint, defaultHostLookup, endpointPolicyFromFlags } from "./ssrfGuard.js";
+export type { EndpointSafetyPolicy, HostLookup } from "./ssrfGuard.js";
+export { isBlockedIpLiteral, isIpLiteral } from "./ipClassify.js";
 export { checkUpdate, isNewerVersion } from "./checkUpdate.js";
 export type { CheckUpdateOptions } from "./checkUpdate.js";
 export { CircuitBreaker } from "./circuitBreaker.js";
@@ -26,6 +29,8 @@ export { DEFAULT_REFERENCE_MODELS } from "./defaultCatalog.js";
 export { createRouter, routeAndExecute } from "./executor.js";
 export type { ExecuteOptions, ModelRouter } from "./executor.js";
 export { buildFeedbackUrl, NEW_ISSUE_URL, redactText } from "./feedback.js";
+export { collectHeaderSecrets, isSensitiveHeaderName } from "./secretRedact.js";
+export { sanitizeDecisionForAudit, sanitizeModelForAudit } from "./auditSanitize.js";
 export { postJsonBounded, ProviderHttpError } from "./httpClient.js";
 export type { BoundedJsonResponse, PostJsonOptions } from "./httpClient.js";
 export { estimateRequestCostUsd, planRoute, scoreTaskComplexity } from "./scorer.js";

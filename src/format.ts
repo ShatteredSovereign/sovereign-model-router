@@ -17,7 +17,7 @@ export function formatHelp(interactive: boolean): string {
   const lines = [
     `${PACKAGE_NAME} v${PACKAGE_VERSION}  (-h/--help, -v/--version)`,
     "",
-    "Deterministic LLM model router with complexity scoring, local-only privacy enforcement, and verify-then-escalate execution.",
+    "BYOK LLM model router for OpenAI, Anthropic, xAI, and Gemini, with deterministic scoring and verify-then-escalate execution.",
     "", "Usage:",
     "  sovereign-model-router score [flags] [--json]",
     "  sovereign-model-router plan [--config <router.json>] [flags] [--json]",
@@ -38,7 +38,7 @@ export function formatHelp(interactive: boolean): string {
     "  --math                  Require math/accounting invariants",
     "  --reasoning             Require multi-step reasoning",
     "  --deterministic         Task is eligible for Tier 0 deterministic bypass",
-    "  --local-only            Hard privacy filter: allow only local/loopback models",
+    "  --local-only            Privacy filter: allow only loopback/private endpoints",
     "  --max-cost <usd>        Hard maximum estimated cost in USD",
     "  --max-latency <ms>      Hard maximum estimated latency in ms",
     "  --min-tier <0|1|2|3>    Minimum allowed tier",

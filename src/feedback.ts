@@ -5,36 +5,13 @@
  */
 import * as os from "node:os";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
+import { redactText } from "./secretRedact.js";
 import type { FeedbackOptions } from "./types.js";
 
 /** GitHub new-issue URL for sovereign-model-router. */
 export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`;
 
-const REDACTION_PATTERNS: readonly (readonly [RegExp, string])[] = [
-  [/\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?token|refresh[_-]?token|token)\s*([=:])\s*([^\s'"`&;]+)/gi, "$1$2[REDACTED]"],
-  [/\b(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|AWS_SESSION_TOKEN|GITHUB_TOKEN|GH_TOKEN|NPM_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|XAI_API_KEY)\s*=\s*([^\s'"`&;]+)/gi, "$1=[REDACTED]"],
-  [/(--(?:token|password|passwd|secret|api-key|auth|key))\s+([^\s'"`]+)/gi, "$1 [REDACTED]"],
-  [/(--(?:token|password|passwd|secret|api-key|auth|key))=([^\s'"`]+)/gi, "$1=[REDACTED]"],
-  [/([a-z][a-z0-9+.-]*:\/\/)([^:\s/@]+):([^\s/@]+)@/gi, "$1[REDACTED]:[REDACTED]@"],
-  [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [REDACTED]"],
-  [/\b(ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|ghu_[A-Za-z0-9]{20,}|ghs_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, "[REDACTED_GH_TOKEN]"],
-  [/\b(npm_[A-Za-z0-9]{20,})/g, "[REDACTED_NPM_TOKEN]"],
-  [/\b(sk-[A-Za-z0-9_-]{16,}|xai-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})/g, "[REDACTED_TOKEN]"],
-  [/\/home\/[^/\s:'"`]+/g, "/home/[USER]"],
-  [/\/Users\/[^/\s:'"`]+/g, "/Users/[USER]"],
-  [/[A-Za-z]:\\Users\\[^\\\s:'"`]+/gi, "C:\\Users\\[USER]"],
-];
-
-/**
- * Redacts API keys, credentials, URL passwords, and local user home paths from diagnostic text.
- */
-export function redactText(input: string): string {
-  let out = input;
-  for (const [pattern, replacement] of REDACTION_PATTERNS) {
-    out = out.replace(pattern, replacement);
-  }
-  return out;
-}
+export { redactText } from "./secretRedact.js";
 
 function setRedacted(params: URLSearchParams, key: string, value: string | undefined): void {
   if (value) {

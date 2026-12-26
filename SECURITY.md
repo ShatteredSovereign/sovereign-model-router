@@ -16,6 +16,9 @@ Do not open a public GitHub issue for security bugs.
 
 - **Zero runtime dependencies:** No third-party npm packages at runtime.
 - **No implicit credential discovery:** Library functions never read `process.env`. API keys must be passed explicitly on `ModelProfile`.
-- **Bounded network I/O:** Every built-in adapter uses `AbortController` timeouts and a streaming byte ceiling (`maxResponseBytes`) to prevent stalled sockets or oversized response OOMs.
-- **Local-only privacy filter:** When `signals.localOnly === true`, non-local profiles and non-loopback/non-private endpoints are excluded before any network call is attempted.
+- **BYOK key handling:** OpenAI, Anthropic, xAI, Gemini, and custom adapters fail closed when a required key is missing or rejected (HTTP 401/403). Gemini keys are sent as `x-goog-api-key` and never placed in the request URL.
+- **API key redaction:** Bearer tokens, `x-api-key`, `x-goog-api-key`, `api_key` query parameters, and custom auth header values are redacted from thrown errors, serialized audit logs, CLI stderr, and feedback URLs.
+- **Bounded network I/O:** Every built-in adapter uses `AbortController` timeouts and a streaming byte ceiling (`maxResponseBytes`) to prevent stalled sockets or oversized response OOMs. Redirects are not followed.
+- **TLS and SSRF guard:** Adapter endpoints must use HTTPS unless `allowInsecureHttp: true` is set. Private, loopback, link-local, and metadata destinations are blocked unless `allowPrivateNetwork: true` is set for contracted self-hosted deployments. Non-HTTP(S) schemes are always rejected.
+- **Privacy filter:** When `signals.localOnly === true`, non-local profiles and non-loopback/non-private endpoints are excluded before any network call is attempted.
 - **Redacted feedback URLs:** `sovereign-model-router feedback` redacts common API keys, bearer tokens, URL credentials, and local user home paths before printing a pre-filled issue URL and never sends network requests automatically.

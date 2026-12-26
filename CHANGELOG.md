@@ -5,6 +5,16 @@ All notable changes to `sovereign-model-router` are documented here.
 ## [Unreleased]
 
 ### Added
+- Built-in OpenAI BYOK adapter and OpenAI-compatible `custom` endpoint adapter (`customBaseUrl`, optional headers, per-model `timeoutMs`).
+- Fail-closed SSRF guard and default TLS enforcement for outbound adapter URLs, with explicit `allowPrivateNetwork` / `allowInsecureHttp` opt-in for contracted self-hosted deployments.
+
+### Changed
+- Package positioning is BYOK out of the box for OpenAI, Anthropic, xAI, and Gemini. Custom adapters and self-hosted endpoints are available via consultation at `inquiries@infinitesystems.org`.
+
+### Security
+- BYOK adapters fail closed when API keys are missing, too short, or rejected with HTTP 401/403.
+- API keys and credential headers are redacted from provider errors, audit logs, and CLI diagnostics.
+- Unknown CLI flags exit non-zero with a stderr usage hint.
 - Owner-controlled role and seat model tier policies (`SeatPolicyEngine`): seat roles `intern`, `bookkeeper`, `staff_accountant`, `senior_accountant`, `manager`, `partner`, `owner` with built-in ceilings (`fast` for intern/bookkeeper, `standard` for staff/senior, `frontier_reasoning` for manager/partner/owner), owner-configurable ceilings, model/provider allow and deny lists, and `onExceed` (`deny` by default, optional `downgrade`).
 - Temporary per-seat tier overrides, optionally scoped to one `clientId` and/or `engagementId`, with strict ISO-8601 `expiresAt`, `grantedBySeatId` (registered partner/owner only), and `reason`. Expired, revoked, malformed, or out-of-scope overrides fail closed.
 - Per-seat daily (UTC day) and monthly (UTC month) spend ceilings layered with `BudgetGuard` session/daily caps.

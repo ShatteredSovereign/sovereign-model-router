@@ -8,7 +8,7 @@ import { parseCliArgs, readNumFlag, readTierFlag } from "./cliArgs.js";
 import { loadPlanModels, loadSignalsFile, loadVerifyConfig } from "./cliFiles.js";
 import { runPolicyCli } from "./policyCli.js";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
-import { buildFeedbackUrl } from "./feedback.js";
+import { buildFeedbackUrl, redactText } from "./feedback.js";
 import { formatHelp, formatPlan, formatScore, formatValidation } from "./format.js";
 import { planRoute, scoreTaskComplexity } from "./scorer.js";
 import type { CliIo, TaskSignals } from "./types.js";
@@ -192,7 +192,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     return await dispatchCli(argv, io);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    io.stderr(`sovereign-model-router failed: ${msg}\n`);
+    io.stderr(`sovereign-model-router failed: ${redactText(msg)}\n`);
     return 1;
   }
 }
