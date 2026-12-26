@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CLI and library file paths reject NUL bytes and encoded traversal sequences while still accepting explicit user-provided relative paths.
 - Execution rejects NUL or oversized prompts, system prompts, and image payloads before any provider call.
 - Unknown provider kinds are filtered from routing and rejected by config validation; adapter lookup throws instead of falling back to another provider.
+- Built CLI binary tests rebuild `dist/` through Node and the local TypeScript compiler, so coverage runs on Windows without spawning `npm`.
 
 ### Security
 - BYOK adapters fail closed when API keys are missing, too short, or rejected with HTTP 401/403.

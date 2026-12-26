@@ -20,17 +20,26 @@ async function runBin(args: readonly string[]): Promise<CliResult> {
     });
     return { code: 0, stdout, stderr };
   } catch (err) {
-    const failed = err as { code?: number; stdout?: string; stderr?: string };
+    const failed = err as { code?: number | string; stdout?: string; stderr?: string };
+    const numeric = typeof failed.code === "number" ? failed.code : Number(failed.code);
     return {
-      code: typeof failed.code === "number" ? failed.code : 1,
+      code: Number.isFinite(numeric) ? numeric : 1,
       stdout: failed.stdout ?? "",
       stderr: failed.stderr ?? "",
     };
   }
 }
 
+async function buildCliBinary(): Promise<void> {
+  const tsc = path.resolve("node_modules/typescript/bin/tsc");
+  await execFileAsync(process.execPath, ["-e", "require('node:fs').rmSync('dist',{recursive:true,force:true})"], {
+    encoding: "utf8",
+  });
+  await execFileAsync(process.execPath, [tsc, "-p", "tsconfig.build.json"], { encoding: "utf8" });
+}
+
 beforeAll(async () => {
-  await execFileAsync("npm", ["run", "build"], { encoding: "utf8" });
+  await buildCliBinary();
   if (!fs.existsSync(binPath)) {
     throw new Error(`Built CLI binary missing at ${binPath}`);
   }
