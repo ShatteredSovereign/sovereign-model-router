@@ -23,7 +23,7 @@ export const DEFAULT_REFERENCE_MODELS: readonly ModelProfile[] = [
   },
   {
     id: "tier1-local-ollama",
-    name: "Local Ollama Fast Model",
+    name: "Fast BYOK-compatible loopback model",
     provider: "ollama",
     tier: 1,
     local: true,
@@ -40,7 +40,7 @@ export const DEFAULT_REFERENCE_MODELS: readonly ModelProfile[] = [
   },
   {
     id: "tier1-local-vllm-vision",
-    name: "Local vLLM Multimodal Model",
+    name: "Fast BYOK-compatible multimodal loopback model",
     provider: "openai-compatible",
     tier: 1,
     local: true,

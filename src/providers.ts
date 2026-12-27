@@ -1,6 +1,6 @@
 /**
- * Built-in zero-dependency provider adapters (OpenAI-compatible, xAI, Anthropic,
- * Gemini, custom OpenAI-compatible endpoints, Ollama, and Deterministic Tier 0).
+ * Built-in zero-dependency BYOK provider adapters (OpenAI, OpenAI-compatible,
+ * xAI, Anthropic, Gemini, custom OpenAI-compatible endpoints, and Deterministic Tier 0).
  *
  * @packageDocumentation
  */

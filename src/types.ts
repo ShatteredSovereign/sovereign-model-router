@@ -36,9 +36,9 @@ export interface ModelProfile {
   readonly name: string;
   /** Provider adapter kind used to execute this profile. */
   readonly provider: ProviderKind;
-  /** Cost/capability tier (0 = deterministic, 1 = local/fast, 2 = balanced, 3 = frontier). */
+  /** Cost/capability tier (0 = deterministic, 1 = fast, 2 = balanced, 3 = frontier). */
   readonly tier: ModelTier;
-  /** True when execution stays strictly local (no external cloud egress). */
+  /** True when the profile is marked for loopback or RFC1918 endpoints. */
   readonly local: boolean;
   /** Upstream model name sent in provider API requests. */
   readonly modelId: string;
@@ -414,4 +414,14 @@ export interface CliIo {
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** Optional package-manager runner override for update tests. */
   readonly commandRunner?: (file: string, args: readonly string[]) => { readonly status: number; readonly stdout: string; readonly stderr: string };
+  /** Working directory used to locate a local CHANGELOG.md. */
+  readonly cwd?: string;
+  /** Injected changelog markdown for tests. */
+  readonly changelogMarkdown?: string;
+  /** Injected GitHub-style release array for tests. */
+  readonly changelogReleases?: readonly unknown[];
+  /** Injected What's New state path for tests. */
+  readonly statePath?: string;
+  /** Injected home directory for default What's New state resolution. */
+  readonly homedir?: string;
 }

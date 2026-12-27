@@ -91,7 +91,7 @@ export interface BatchCostEstimate {
   readonly disclosure: string;
 }
 
-/** Bundled published rates across all 6 BYOK providers + $0 local Ollama/deterministic. */
+/** Bundled published rates for BYOK providers plus $0 deterministic and contracted loopback adapters. */
 export const DEFAULT_MODEL_RATES: readonly ModelRateEntry[] = [
   { provider: "openai", modelId: "gpt-4.1-nano", inputPerMillionCents: 10, outputPerMillionCents: 40, cachedInputPerMillionCents: 3 },
   { provider: "openai", modelId: "gpt-4.1-mini", inputPerMillionCents: 40, outputPerMillionCents: 160, cachedInputPerMillionCents: 10 },

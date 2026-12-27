@@ -9,7 +9,7 @@ export { CLI_USAGE_EXIT };
 
 const HELP_FLAGS = new Set<string>(["--help", "-h"]);
 const VERSION_FLAGS = new Set<string>(["--version", "-v"]);
-const COMMANDS = new Set<string>(["score", "plan", "verify", "check-update", "update", "policy", "feedback"]);
+const COMMANDS = new Set<string>(["score", "plan", "verify", "check-update", "update", "whats-new", "policy", "feedback"]);
 const POLICY_SUBS = new Set<string>(["inspect", "check", "register-seat", "grant-override", "revoke-override"]);
 
 const MAX_POSITIONALS: ReadonlyMap<string, number> = new Map<string, number>([
@@ -20,6 +20,7 @@ const MAX_POSITIONALS: ReadonlyMap<string, number> = new Map<string, number>([
   ["policy", 2],
   ["check-update", 1],
   ["update", 1],
+  ["whats-new", 1],
   ["help", 1],
 ]);
 

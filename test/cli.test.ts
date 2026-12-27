@@ -112,7 +112,8 @@ describe("CLI commands", () => {
       expect(await runCli(["verify"], missing.io)).toBe(1);
 
       const unknown = makeIo();
-      expect(await runCli(["nope"], unknown.io)).toBe(1);
+      expect(await runCli(["nope"], unknown.io)).toBe(2);
+      expect(unknown.stderr).toContain("Unknown command");
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }

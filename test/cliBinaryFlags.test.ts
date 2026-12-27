@@ -51,6 +51,7 @@ const SUBCOMMANDS = [
   "verify",
   "check-update",
   "update",
+  "whats-new",
   "feedback",
   "policy",
 ] as const;
@@ -73,6 +74,8 @@ describe("built CLI binary unknown-flag fail-closed exits", () => {
   it("exits 2 for unknown flags, missing values, and trailing help/version args", async () => {
     const cases: readonly (readonly string[])[] = [
       ["--bogus"],
+      ["-Z"],
+      ["nope"],
       ["--help", "--bogus"],
       ["-h", "--nope"],
       ["help", "--bogus"],
@@ -109,5 +112,11 @@ describe("built CLI binary unknown-flag fail-closed exits", () => {
     const missing = await runBin(["policy", "register-seat", "--seat"]);
     expect(missing.code).toBe(2);
     expect(missing.stderr).toContain("Missing value");
+    const shortFlag = await runBin(["score", "-Z"]);
+    expect(shortFlag.code).toBe(2);
+    expect(shortFlag.stderr.toLowerCase()).toMatch(/unknown/);
+    const invalid = await runBin(["not-a-command"]);
+    expect(invalid.code).toBe(2);
+    expect(invalid.stderr).toContain("Unknown command");
   });
 });
