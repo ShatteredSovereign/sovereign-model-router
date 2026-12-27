@@ -19,6 +19,7 @@ try {
     isCi: Boolean(process.env["CI"]),
     ...(process.argv[1] !== undefined ? { scriptPath: process.argv[1] } : {}),
     env: process.env,
+    cwd: process.cwd(),
   });
 } catch (err) {
   const msg = err instanceof Error ? err.message : String(err);

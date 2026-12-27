@@ -93,8 +93,14 @@ npx sovereign-model-router plan --config router.json --input signals.json --json
 # Validate a router configuration file
 npx sovereign-model-router verify router.json
 
-# Manual-only npm registry update check (never runs automatically)
+# Manual-only update check (never runs automatically; no background phone-home)
 npx sovereign-model-router check-update
+npx sovereign-model-router check-update --changelog CHANGELOG.md
+npx sovereign-model-router check-update --manifest releases.json
+
+# Dismissible What's New notes (local state only; vault/secret paths are refused)
+npx sovereign-model-router whats-new
+npx sovereign-model-router whats-new --dismiss --state ./whats-new.json
 
 # Explicit opt-in self-update (global installs only; local/npx prints the exact upgrade command)
 sovereign-model-router update --dry-run
@@ -104,7 +110,7 @@ sovereign-model-router update
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
 ```
 
-Unknown CLI flags, missing flag values, and trailing arguments after `--help` or `--version` exit `2` and print a usage hint on stderr.
+Unknown CLI flags, short flags such as `-Z`, invalid subcommands, missing flag values, and trailing arguments after `--help` or `--version` exit `2` and print a usage hint on stderr.
 
 ## Owner Role and Seat Model Tier Policies
 
@@ -125,7 +131,7 @@ const session = createByokSession({ routerConfig: { models: DEFAULT_REFERENCE_MO
 await session.execute({ intent: "complex-reconcile", prompt: "...", seatId: "book-1", requestedModel: "tier3-frontier-reasoning" });
 ```
 
-- Built-in ceilings: `intern`/`bookkeeper` -> `fast`; `staff_accountant`/`senior_accountant` -> `standard`; `manager`/`partner`/`owner` -> `frontier_reasoning`. `local_only` additionally restricts routing to local models.
+- Built-in ceilings: `intern`/`bookkeeper` -> `fast`; `staff_accountant`/`senior_accountant` -> `standard`; `manager`/`partner`/`owner` -> `frontier_reasoning`. `local_only` additionally restricts routing to loopback or RFC1918 endpoints.
 - A partner or owner can grant a temporary elevation with `grantOverride({ seatId, maxTier, expiresAt, grantedBySeatId, reason, clientId?, engagementId? })`. A client-scoped override never applies to another client or to a request without that client.
 - When a seat policy engine is configured, a request that carries `seatId`, `role`, or `requestedModel` is checked. Requests without a registered `seatId` are denied. Requests that carry none of those fields keep the previous routing behavior.
 
@@ -151,7 +157,6 @@ All built-in adapters use native Node.js `fetch` with explicit `AbortController`
 - `openai-compatible` / `openrouter` (OpenAI-compatible HTTPS APIs)
 - `custom` (OpenAI-compatible custom endpoint via `customBaseUrl`, optional headers, and per-model `timeoutMs`)
 - `deterministic` (Tier 0 handler hook)
-- `ollama` (loopback `/api/chat`; requires `allowPrivateNetwork` and `allowInsecureHttp`)
 
 ### Custom OpenAI-compatible endpoints
 
@@ -175,7 +180,7 @@ const customModel = {
 };
 ```
 
-The custom adapter enforces HTTPS by default and a fail-closed SSRF guard that blocks non-HTTP(S) schemes plus private, loopback, link-local, and metadata destinations. Contracted self-hosted deployments may set `allowPrivateNetwork: true` and, only when required, `allowInsecureHttp: true`. Contact `inquiries@infinitesystems.org` for custom local or self-hosted AI integration.
+The custom adapter enforces HTTPS by default and a fail-closed SSRF guard that blocks non-HTTP(S) schemes plus private, loopback, link-local, and metadata destinations. Contracted self-hosted deployments may set `allowPrivateNetwork: true` and, only when required, `allowInsecureHttp: true`. Contact `inquiries@infinitesystems.org` for custom endpoint integration.
 
 ## Benchmark Highlights
 
@@ -213,4 +218,4 @@ From [docs/BENCHMARK.md](docs/BENCHMARK.md) (seed `20261224`, Node `v24.24.0`, r
 
 - Star on GitHub: https://github.com/ShatteredSovereign/sovereign-model-router
 - Report a bug or request a feature: `sovereign-model-router feedback --bug` or [GitHub Issues](https://github.com/ShatteredSovereign/sovereign-model-router/issues)
-- Custom self-hosted integration: `inquiries@infinitesystems.org`
+- Custom endpoint integration: `inquiries@infinitesystems.org`

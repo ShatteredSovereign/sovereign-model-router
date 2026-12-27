@@ -19,7 +19,7 @@ npm run build && npm run benchmark
 
 ## 2. Verify-Then-Escalate Cost Simulation (1,000 Accounting Tasks)
 
-Synthetic workload: 30% Tier 0 deterministic-eligible documents, 42% standard Tier 1 local extractions, 18% Tier 2 escalations on failed debit=credit verification, 10% Tier 3 frontier escalations on ambiguous multi-step cases.
+Synthetic workload: 30% Tier 0 deterministic-eligible documents, 42% standard Tier 1 fast BYOK extractions, 18% Tier 2 escalations on failed debit=credit verification, 10% Tier 3 frontier escalations on ambiguous multi-step cases.
 
 | Metric | Result |
 | --- | --- |

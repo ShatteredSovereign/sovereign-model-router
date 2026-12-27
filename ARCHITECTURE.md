@@ -29,6 +29,9 @@ src/types.ts          (pure TypeScript contracts)
               <- src/index.ts   (public library barrel)
               <- src/cliFiles.ts (bounded CLI config/signal file loading)
               <- src/cliHelp.ts (help/version trailing-arg checks, usage exit 2)
+              <- src/changelogParse.ts / changelogDelta.ts / changelogFormat.ts (local What's New delta)
+              <- src/whatsNewState.ts / whatsNewCli.ts (dismissible What's New state; vault paths refused)
+              <- src/releaseCli.ts (check-update / update / whats-new dispatch)
               <- src/cli.ts     (subcommand dispatcher)
                 <- src/bin.ts   (CLI executable entry point)
 ```
@@ -36,7 +39,7 @@ src/types.ts          (pure TypeScript contracts)
 ## Key Design Decisions
 
 1. **Zero plain-object dynamic dispatch:** All adapter lookups, command handlers, sibling hints, and circuit breaker states use `Map` or `Set`, and `validation.ts` rejects prototype keys (`__proto__`, `constructor`, `prototype`, `toString`, `valueOf`, `hasOwnProperty`) in model ids and headers.
-2. **BYOK first:** OpenAI, Anthropic, xAI, and Gemini adapters require an explicit `apiKey`. Custom OpenAI-compatible endpoints use `customBaseUrl`, optional headers, and per-model timeouts.
+2. **BYOK first:** OpenAI, Anthropic, xAI, and Gemini adapters require an explicit `apiKey`. Custom OpenAI-compatible endpoints use `customBaseUrl`, optional headers, and per-model timeouts. Callers supply keys for every remote provider.
 3. **Fail-closed SSRF and TLS:** Outbound adapter URLs must be `https:` unless `allowInsecureHttp` is explicitly set. Private, loopback, link-local, and metadata destinations are rejected unless `allowPrivateNetwork` is explicitly set for contracted self-hosted deployments. DNS resolution failures fail closed. Redirects are not followed.
 4. **Secret redaction:** BYOK keys, bearer tokens, `x-api-key`, `x-goog-api-key`, and credential query parameters are scrubbed from `ProviderHttpError`, audit logs, and CLI diagnostics.
 5. **Hard upper bounds against DoS and runaway escalation:** `maxAttempts` (hard ceiling 12), `maxRetriesPerModel` (hard ceiling 3), `maxResponseBytes` (streaming reader abort), `defaultTimeoutMs` (`AbortController`), and `MAX_CONFIG_MODELS` (256) are enforced deterministically.

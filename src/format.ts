@@ -12,47 +12,47 @@ import type {
   ScoreBreakdown,
 } from "./types.js";
 
+const HELP_LINES: readonly string[] = [
+  `${PACKAGE_NAME} v${PACKAGE_VERSION}  (-h/--help, -v/--version)`,
+  "",
+  "BYOK LLM model router for OpenAI, Anthropic, xAI, and Gemini, with deterministic scoring and verify-then-escalate execution.",
+  "",
+  "Usage:",
+  "  sovereign-model-router score [flags] [--json]",
+  "  sovereign-model-router plan [--config <router.json>] [flags] [--json]",
+  "  sovereign-model-router verify <router.json> [--json]",
+  "  sovereign-model-router check-update [--changelog <file>] [--manifest <file>] [--apply] [--dry-run] [--json]",
+  "  sovereign-model-router update [--dry-run] [--json]",
+  "  sovereign-model-router whats-new [--all] [--peek] [--dismiss] [--state <file>] [--json]",
+  "  sovereign-model-router policy <inspect|check|register-seat|grant-override|revoke-override> [--state <file>] [--json]",
+  "  sovereign-model-router feedback [--bug|--feature] [--title ...] [--summary ...] [--logs ...] [--json]",
+  "",
+  "Signal flags (for score / plan):",
+  "  --input <signals.json>  Load TaskSignals from a JSON file",
+  "  --tokens <n>            Estimated input token count",
+  "  --output-tokens <n>     Estimated output token count",
+  "  --chars <n>             Raw input character count",
+  "  --pages <n>             Document page count",
+  "  --vision                Require vision/multimodal capability",
+  "  --schema                Require strict JSON schema capability",
+  "  --math                  Require math/accounting invariants",
+  "  --reasoning             Require multi-step reasoning",
+  "  --deterministic         Task is eligible for Tier 0 deterministic bypass",
+  "  --local-only            Privacy filter: allow only loopback/private endpoints",
+  "  --max-cost <usd>        Hard maximum estimated cost in USD",
+  "  --max-latency <ms>      Hard maximum estimated latency in ms",
+  "  --min-tier <0|1|2|3>    Minimum allowed tier",
+  "  --max-tier <0|1|2|3>    Maximum allowed tier",
+  "  --json                  Output machine-readable JSON",
+];
+
 /** Formats CLI help text, adding non-intrusive Star + Feedback links only on interactive TTY. */
 export function formatHelp(interactive: boolean): string {
-  const lines = [
-    `${PACKAGE_NAME} v${PACKAGE_VERSION}  (-h/--help, -v/--version)`,
-    "",
-    "BYOK LLM model router for OpenAI, Anthropic, xAI, and Gemini, with deterministic scoring and verify-then-escalate execution.",
-    "", "Usage:",
-    "  sovereign-model-router score [flags] [--json]",
-    "  sovereign-model-router plan [--config <router.json>] [flags] [--json]",
-    "  sovereign-model-router verify <router.json> [--json]",
-    "  sovereign-model-router check-update [--apply] [--dry-run] [--json]",
-    "  sovereign-model-router update [--dry-run] [--json]",
-    "  sovereign-model-router policy <inspect|check|register-seat|grant-override|revoke-override> [--state <file>] [--json]",
-    "  sovereign-model-router feedback [--bug|--feature] [--title ...] [--summary ...] [--logs ...] [--json]",
-    "",
-    "Signal flags (for score / plan):",
-    "  --input <signals.json>  Load TaskSignals from a JSON file",
-    "  --tokens <n>            Estimated input token count",
-    "  --output-tokens <n>     Estimated output token count",
-    "  --chars <n>             Raw input character count",
-    "  --pages <n>             Document page count",
-    "  --vision                Require vision/multimodal capability",
-    "  --schema                Require strict JSON schema capability",
-    "  --math                  Require math/accounting invariants",
-    "  --reasoning             Require multi-step reasoning",
-    "  --deterministic         Task is eligible for Tier 0 deterministic bypass",
-    "  --local-only            Privacy filter: allow only loopback/private endpoints",
-    "  --max-cost <usd>        Hard maximum estimated cost in USD",
-    "  --max-latency <ms>      Hard maximum estimated latency in ms",
-    "  --min-tier <0|1|2|3>    Minimum allowed tier",
-    "  --max-tier <0|1|2|3>    Maximum allowed tier",
-    "  --json                  Output machine-readable JSON",
-  ];
+  const lines = [...HELP_LINES];
   if (interactive) {
-    lines.push(
-      "",
-      `Star on GitHub: ${REPO_URL}`,
-      "Send feedback:  sovereign-model-router feedback --feature",
-    );
+    lines.push("", `Star on GitHub: ${REPO_URL}`, "Send feedback:  sovereign-model-router feedback --feature");
   }
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }
 
 /** Formats a deterministic complexity score breakdown for terminal output. */

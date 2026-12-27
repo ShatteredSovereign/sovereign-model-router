@@ -9,8 +9,26 @@ export { createBuiltInAdapters, resolveAdapter } from "./providers.js";
 export { assertSafeEndpoint, defaultHostLookup, endpointPolicyFromFlags } from "./ssrfGuard.js";
 export type { EndpointSafetyPolicy, HostLookup } from "./ssrfGuard.js";
 export { isBlockedIpLiteral, isIpLiteral } from "./ipClassify.js";
-export { checkUpdate, isNewerVersion } from "./checkUpdate.js";
+export { checkUpdate, compareSemver, isNewerVersion } from "./checkUpdate.js";
 export type { CheckUpdateOptions } from "./checkUpdate.js";
+export { parseChangelogMarkdown, normalizeVersion } from "./changelogParse.js";
+export type { ChangelogGroup, ChangelogRelease } from "./changelogParse.js";
+export { parseGitHubReleases } from "./githubReleases.js";
+export type { GitHubReleaseLike } from "./githubReleases.js";
+export { changelogDeltaHasNotes, computeChangelogDelta, latestDocumentedVersion } from "./changelogDelta.js";
+export type { ChangelogDelta } from "./changelogDelta.js";
+export { formatChangelogDelta } from "./changelogFormat.js";
+export type { ChangelogDeltaFormat, FormatChangelogDeltaOptions } from "./changelogFormat.js";
+export { loadUserChangelogSource, readLocalChangelogMarkdown } from "./changelogLoad.js";
+export { compareAgainstChangelog } from "./changelogCheck.js";
+export {
+  markVersionSeen,
+  readLastSeenVersion,
+  resolveWhatsNewStatePath,
+  shouldShowWhatsNew,
+  whatsNewStatePathProblem,
+} from "./whatsNewState.js";
+export type { WhatsNewStateFile } from "./whatsNewState.js";
 export { CircuitBreaker } from "./circuitBreaker.js";
 export type { BreakerSnapshot } from "./circuitBreaker.js";
 export {

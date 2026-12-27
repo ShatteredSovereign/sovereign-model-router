@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { handleUpdateCommand } from "./updateCommand.js";
+import { dispatchReleaseCommand } from "./releaseCli.js";
 import { parseCliArgs, readNumFlag, readTierFlag } from "./cliArgs.js";
 import {
   argvContainsNul,
@@ -146,7 +146,6 @@ const COMMANDS = new Map<string, CommandHandler>([
   ["score", (_pos, flags, io) => handleScore(flags, io)],
   ["plan", (_pos, flags, io) => handlePlan(flags, io)],
   ["verify", (pos, flags, io) => handleVerify(pos, flags, io)],
-  ["check-update", (_pos, _flags, io) => handleUpdateCommand("check-update", [], io)],
   ["feedback", (_pos, flags, io) => handleFeedback(flags, io)],
   ["policy", (pos, flags, io) => runPolicyCli(pos, flags, io)],
 ]);
@@ -171,7 +170,7 @@ function dispatchParsedCli(
   const handler = COMMANDS.get(cmd);
   if (typeof handler !== "function") {
     io.stderr(`Unknown command "${String(cmd)}". Run "sovereign-model-router --help" for usage.\n`);
-    return 1;
+    return CLI_USAGE_EXIT;
   }
   return handler(positionals, flags, io);
 }
@@ -196,8 +195,8 @@ function dispatchMeta(argv: readonly string[], io: CliIo): number | null {
 async function dispatchCli(argv: readonly string[], io: CliIo): Promise<number> {
   const meta = dispatchMeta(argv, io);
   if (meta !== null) return meta;
-  if (argv[0] === "check-update") return handleUpdateCommand("check-update", argv.slice(1), io);
-  if (argv[0] === "update") return handleUpdateCommand("update", argv.slice(1), io);
+  const released = await dispatchReleaseCommand(argv, io);
+  if (released !== null) return released;
   const parsed = parseCliArgs(argv);
   if (!parsed.ok) return usageFail(io, parsed.error);
   return dispatchParsedCli(parsed.positionals, parsed.flags, io);

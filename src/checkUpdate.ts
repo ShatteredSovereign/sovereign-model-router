@@ -23,6 +23,32 @@ function parseSemver(version: string): readonly [number, number, number] | null 
   return [nums[0] ?? 0, nums[1] ?? 0, nums[2] ?? 0];
 }
 
+function comparePart(left: number, right: number): number {
+  if (left === right) return 0;
+  return left > right ? 1 : -1;
+}
+
+function compareMalformed(left: string, right: string): number {
+  if (left === right) return 0;
+  return left > right ? 1 : -1;
+}
+
+/** Compare two semver strings. Returns 1, -1, or 0; malformed values fall back to string order. */
+export function compareSemver(left: string, right: string): number {
+  const l = parseSemver(left);
+  const r = parseSemver(right);
+  if (l === null || r === null) return compareMalformed(left, right);
+  return compareParsed(l, r);
+}
+
+function compareParsed(left: readonly [number, number, number], right: readonly [number, number, number]): number {
+  const major = comparePart(left[0], right[0]);
+  if (major !== 0) return major;
+  const minor = comparePart(left[1], right[1]);
+  if (minor !== 0) return minor;
+  return comparePart(left[2], right[2]);
+}
+
 /** Return true when latest has strictly higher semver precedence than current. */
 export function isNewerVersion(latest: string, current: string): boolean {
   const l = parseSemver(latest);
@@ -30,9 +56,7 @@ export function isNewerVersion(latest: string, current: string): boolean {
   if (l === null || c === null) {
     return latest !== current;
   }
-  if (l[0] !== c[0]) return l[0] > c[0];
-  if (l[1] !== c[1]) return l[1] > c[1];
-  return l[2] > c[2];
+  return compareParsed(l, c) > 0;
 }
 
 /** Optional overrides for {@link checkUpdate}. */
