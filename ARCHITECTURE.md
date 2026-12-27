@@ -34,6 +34,9 @@ src/types.ts          (pure TypeScript contracts)
               <- src/releaseCli.ts (check-update / update / whats-new dispatch)
               <- src/cli.ts     (subcommand dispatcher)
                 <- src/bin.ts   (CLI executable entry point)
+              <- src/support/licensing.ts / entitlement-rules.ts (offline Ed25519 license verification)
+              <- src/licenseCli.ts (license status / activate)
+              <- src/ui/* / uiCli.ts (loopback local UI bound to 127.0.0.1)
 ```
 
 ## Key Design Decisions
@@ -44,3 +47,5 @@ src/types.ts          (pure TypeScript contracts)
 4. **Secret redaction:** BYOK keys, bearer tokens, `x-api-key`, `x-goog-api-key`, and credential query parameters are scrubbed from `ProviderHttpError`, audit logs, and CLI diagnostics.
 5. **Hard upper bounds against DoS and runaway escalation:** `maxAttempts` (hard ceiling 12), `maxRetriesPerModel` (hard ceiling 3), `maxResponseBytes` (streaming reader abort), `defaultTimeoutMs` (`AbortController`), and `MAX_CONFIG_MODELS` (256) are enforced deterministically.
 6. **Pure library, explicit I/O at edges:** Library modules never touch `process.env` or standard streams; `src/bin.ts` injects `CliIo` into `runCli`.
+7. **Offline licensing:** License keys are verified locally with Ed25519. The public key is supplied by the caller or CLI; no background phone-home occurs.
+8. **Loopback UI:** `smr ui` binds only to `127.0.0.1`, requires a per-session token, and enforces CSRF/Origin on mutating routes. API keys are stored locally and shown masked.

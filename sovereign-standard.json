@@ -1,7 +1,8 @@
 {
   "security": {
     "allowChildProcess": [
-      "src/selfUpdate.ts"
+      "src/selfUpdate.ts",
+      "src/ui/openBrowser.ts"
     ],
     "ignorePromptInjectionPaths": [
       "test/redteam.test.ts"

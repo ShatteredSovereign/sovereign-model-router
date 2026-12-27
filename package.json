@@ -14,7 +14,8 @@
     }
   },
   "bin": {
-    "sovereign-model-router": "dist/bin.js"
+    "sovereign-model-router": "dist/bin.js",
+    "smr": "dist/bin.js"
   },
   "files": [
     "dist",

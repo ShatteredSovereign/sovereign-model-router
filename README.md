@@ -108,9 +108,38 @@ sovereign-model-router update
 
 # Generate a redacted pre-filled GitHub issue URL
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
+
+# Offline Ed25519 license status and activation (never phones home)
+npx sovereign-model-router license status --public-key-file ./license.pub
+npx sovereign-model-router license activate --key "SOV1.<payload>.<signature>" --public-key-file ./license.pub
+
+# Loopback local UI (binds 127.0.0.1 only; --no-open for headless/CI)
+npx smr ui --no-open
+npx sovereign-model-router ui --port 8787 --no-open
 ```
 
 Unknown CLI flags, short flags such as `-Z`, invalid subcommands, missing flag values, and trailing arguments after `--help` or `--version` exit `2` and print a usage hint on stderr.
+
+## Offline License Verification
+
+`license status` and `license activate` verify `SOV1.<payload>.<signature>` keys with Node `crypto` Ed25519. Verification uses only the public key (`--public-key-file` or `SOVEREIGN_LICENSE_PUBLIC_KEY`) and never contacts a license server.
+
+Accepted product SKUs:
+
+- Standalone `sovereign-model-router`
+- Full Scale Bundle `sovereign-suite` at Personal (`core`, 1 seat), Business (`standard`, 3 seats), Solo CPA (`complex`, 3 seats), and Multi-Partner Firm (`full-practice`, up to 10 seats)
+
+Paid keys include a 2-Year Early Adopter Update Guarantee derived from `issuedAt`. After that window, the installed snapshot remains usable (perpetual fallback) and critical patches on the signed `snapshot_branch` stay entitled.
+
+## Local UI
+
+`smr ui` starts a detached loopback server on `127.0.0.1` with an ephemeral port or `--port`. Each process gets a random session token and CSRF token. Mutating endpoints require same-origin `Origin`/`Referer` plus the CSRF token. `POST /api/shutdown` stops the server. `--no-open` skips launching a browser.
+
+The UI has three tabs:
+
+- **BYOK Provider Configuration** for OpenAI, Anthropic, Google Gemini, and xAI. Stored keys are masked on display and never echoed or logged. Custom self-hosted or local adapters are available via consultation at `inquiries@infinitesystems.org`.
+- **Routing Policy & Budget Guard** for session/daily caps, tier budgets, circuit breaker settings, and the cost ledger summary.
+- **License & Updates** for offline license status plus a manual Check for Updates / What's New delta.
 
 ## Owner Role and Seat Model Tier Policies
 

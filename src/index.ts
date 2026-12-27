@@ -216,3 +216,32 @@ export {
   loadPolicyState,
   savePolicyState,
 } from "./policyState.js";
+export {
+  LICENSE_PREFIX,
+  MODEL_ROUTER_SKU,
+  SUITE_SKU,
+  SCALE_LABELS,
+  SCALE_MAX_SEATS,
+  earlyAdopterUpdatesThrough,
+  isAcceptedProductSku,
+  isVersionEntitled,
+  loadLicensePublicKey,
+  perpetualFallbackActive,
+  verifyLicenseEntitlement,
+} from "./support/licensing.js";
+export type {
+  EntitlementTier,
+  LicenseEntitlement,
+  LicenseType,
+  LicenseVerifyFailure,
+  LicenseVerifyResult,
+  PaidLicenseType,
+  VersionEntitlement,
+} from "./support/licensing.js";
+export {
+  DEFAULT_LICENSE_STATE_FILE,
+  activateLicenseKey,
+  loadLicenseStatus,
+} from "./support/license-store.js";
+export { startRouterUiServer } from "./ui/server.js";
+export type { RouterUiServerHandle, RouterUiServerOptions } from "./ui/server.js";

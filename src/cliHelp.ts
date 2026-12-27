@@ -9,8 +9,9 @@ export { CLI_USAGE_EXIT };
 
 const HELP_FLAGS = new Set<string>(["--help", "-h"]);
 const VERSION_FLAGS = new Set<string>(["--version", "-v"]);
-const COMMANDS = new Set<string>(["score", "plan", "verify", "check-update", "update", "whats-new", "policy", "feedback"]);
+const COMMANDS = new Set<string>(["score", "plan", "verify", "check-update", "update", "whats-new", "policy", "feedback", "license", "ui"]);
 const POLICY_SUBS = new Set<string>(["inspect", "check", "register-seat", "grant-override", "revoke-override"]);
+const LICENSE_SUBS = new Set<string>(["status", "activate"]);
 
 const MAX_POSITIONALS: ReadonlyMap<string, number> = new Map<string, number>([
   ["score", 1],
@@ -18,6 +19,8 @@ const MAX_POSITIONALS: ReadonlyMap<string, number> = new Map<string, number>([
   ["verify", 2],
   ["feedback", 1],
   ["policy", 2],
+  ["license", 3],
+  ["ui", 1],
   ["check-update", 1],
   ["update", 1],
   ["whats-new", 1],
@@ -44,10 +47,15 @@ function remainingAfterMeta(argv: readonly string[]): string[] {
   return rest[0] === "help" ? rest.slice(1) : rest;
 }
 
+function isKnownSubcommandHelp(remaining: readonly string[], command: string, subs: ReadonlySet<string>): boolean {
+  return remaining.length === 2 && remaining[0] === command && subs.has(remaining[1] ?? "");
+}
+
 function remainingIsAllowedHelpForm(remaining: readonly string[]): boolean {
   if (remaining.length === 0) return true;
   if (remaining.length === 1 && COMMANDS.has(remaining[0] ?? "")) return true;
-  return remaining.length === 2 && remaining[0] === "policy" && POLICY_SUBS.has(remaining[1] ?? "");
+  if (isKnownSubcommandHelp(remaining, "policy", POLICY_SUBS)) return true;
+  return isKnownSubcommandHelp(remaining, "license", LICENSE_SUBS);
 }
 
 /**
