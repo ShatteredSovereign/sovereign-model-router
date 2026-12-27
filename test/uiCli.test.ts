@@ -55,12 +55,15 @@ describe("ui CLI", () => {
     expect(bad.err.join("")).toContain("--port");
     const unknown = makeIo();
     expect(await runCli(["ui", "--bogus"], unknown)).toBe(2);
+    const missingPub = makeIo({ uiHoldUntilStop: async () => undefined });
+    expect(await runCli(["ui", "--no-open", "--public-key-file", path.join(dir, "missing.pub")], missingPub)).toBe(1);
+    expect(missingPub.err.join("")).toContain("Could not read --public-key-file");
   });
 
   it("prints help for license and ui", async () => {
     const help = makeIo();
     expect(await runCli(["license", "--help"], help)).toBe(0);
-    expect(help.out.join("")).toContain("license <status|activate>");
+    expect(help.out.join("")).toContain("license <status|activate|deactivate>");
     const uiHelp = makeIo();
     expect(await runCli(["ui", "-h"], uiHelp)).toBe(0);
     expect(uiHelp.out.join("")).toContain("ui [--port");

@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { compareAgainstChangelog } from "../changelogCheck.js";
 import { formatChangelogDelta } from "../changelogFormat.js";
 import { PACKAGE_VERSION } from "../constants.js";
-import { activateLicenseKey, loadLicenseStatus } from "../support/license-store.js";
+import { activateLicenseKey, deactivateLicenseKey, loadLicenseStatus } from "../support/license-store.js";
 import { isSameOriginRequest, readCsrfToken, readSessionToken, tokensMatch } from "./csrf.js";
 import {
   hostHeaderMatches,
@@ -97,27 +97,32 @@ async function handlePolicy(runtime: UiRuntime, body: Record<string, unknown>, r
   sendJson(res, HTTP_OK, { ok: true, policy: runtime.uiState.policy });
 }
 
+function licenseKeyFromBody(body: Record<string, unknown>): string {
+  if (typeof body["licenseKey"] === "string") return body["licenseKey"];
+  return typeof body["key"] === "string" ? body["key"] : "";
+}
+
 async function handleLicenseGet(runtime: UiRuntime, res: ServerResponse): Promise<void> {
-  if (runtime.publicKey === null) {
-    sendJson(res, HTTP_OK, { activated: false, reason: "missing_public_key", phoneHome: false });
-    return;
-  }
   const status = await loadLicenseStatus(runtime.licenseStatePath, runtime.publicKey);
-  sendJson(res, HTTP_OK, licensePayload(status.activated, status.entitlement, status.reason));
+  sendJson(res, HTTP_OK, licensePayload(status));
 }
 
 async function handleLicenseActivate(runtime: UiRuntime, body: Record<string, unknown>, res: ServerResponse): Promise<void> {
-  if (runtime.publicKey === null) {
-    reject(res, HTTP_BAD_REQUEST, "Missing license public key");
-    return;
-  }
-  const key = typeof body["key"] === "string" ? body["key"] : "";
-  const result = await activateLicenseKey(runtime.licenseStatePath, key, runtime.publicKey);
+  const result = await activateLicenseKey(runtime.licenseStatePath, licenseKeyFromBody(body), runtime.publicKey);
   if (!result.ok) {
-    reject(res, HTTP_BAD_REQUEST, result.reason);
+    reject(res, HTTP_BAD_REQUEST, licenseActivationError(result.reason));
     return;
   }
-  sendJson(res, HTTP_OK, licensePayload(true, result.entitlement, null));
+  sendJson(res, HTTP_OK, licensePayload(await loadLicenseStatus(runtime.licenseStatePath, runtime.publicKey)));
+}
+
+async function handleLicenseDeactivate(runtime: UiRuntime, res: ServerResponse): Promise<void> {
+  const cleared = await deactivateLicenseKey(runtime.licenseStatePath);
+  if (!cleared) {
+    reject(res, HTTP_BAD_REQUEST, "Could not clear activation");
+    return;
+  }
+  sendJson(res, HTTP_OK, licensePayload(await loadLicenseStatus(runtime.licenseStatePath, runtime.publicKey)));
 }
 
 function handleUpdates(runtime: UiRuntime, res: ServerResponse): void {
@@ -129,12 +134,39 @@ function handleUpdates(runtime: UiRuntime, res: ServerResponse): void {
   });
 }
 
-async function dispatchPost(runtime: UiRuntime, req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+function licenseActivationError(reason: string): string {
+  if (reason === "malformed") return "That license key is not a valid SOV1 key.";
+  if (reason === "bad_signature") return "That license key did not verify for this install.";
+  if (reason === "invalid_payload") return "That license key is not valid for sovereign-model-router.";
+  if (reason === "bad_public_key") return "The license public key could not be loaded.";
+  return "License activation failed.";
+}
+
+function isLicenseActivatePath(path: string): boolean {
+  return path === "/api/license" || path === "/api/license/activate";
+}
+
+async function dispatchMutating(
+  runtime: UiRuntime,
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+): Promise<void> {
   const body = await guardMutating(runtime, req, res);
   if (body === null) return;
+  if (req.method === "DELETE" && path === "/api/license") return handleLicenseDeactivate(runtime, res);
+  if (isLicenseActivatePath(path)) return handleLicenseActivate(runtime, body, res);
+  await dispatchOtherMutation(runtime, res, path, body);
+}
+
+async function dispatchOtherMutation(
+  runtime: UiRuntime,
+  res: ServerResponse,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<void> {
   if (path === "/api/providers") return handleProviders(runtime, body, res);
   if (path === "/api/policy") return handlePolicy(runtime, body, res);
-  if (path === "/api/license/activate") return handleLicenseActivate(runtime, body, res);
   if (path === "/api/updates/check") return handleUpdates(runtime, res);
   if (path === "/api/shutdown") {
     sendJson(res, HTTP_OK, { ok: true });
@@ -192,7 +224,7 @@ export async function handleUiRequest(runtime: UiRuntime, req: IncomingMessage, 
   const method = req.method ?? "GET";
   if (MUTATING.has(method)) {
     if (!authed(runtime, req, url)) return reject(res, HTTP_UNAUTHORIZED, "Unauthorized");
-    await dispatchPost(runtime, req, res, url.pathname);
+    await dispatchMutating(runtime, req, res, url.pathname);
     return;
   }
   if (method !== "GET" && method !== "HEAD") {

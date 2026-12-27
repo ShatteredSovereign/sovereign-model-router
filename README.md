@@ -109,9 +109,10 @@ sovereign-model-router update
 # Generate a redacted pre-filled GitHub issue URL
 npx sovereign-model-router feedback --bug --title "Adapter timeout"
 
-# Offline Ed25519 license status and activation (never phones home)
-npx sovereign-model-router license status --public-key-file ./license.pub
-npx sovereign-model-router license activate --key "SOV1.<payload>.<signature>" --public-key-file ./license.pub
+# Offline Ed25519 license status, activation, and deactivation (never phones home)
+npx sovereign-model-router license status
+npx sovereign-model-router license activate --key "SOV1.<payload>.<signature>"
+npx sovereign-model-router license deactivate
 
 # Loopback local UI (binds 127.0.0.1 only; --no-open for headless/CI)
 npx smr ui --no-open
@@ -122,7 +123,7 @@ Unknown CLI flags, short flags such as `-Z`, invalid subcommands, missing flag v
 
 ## Offline License Verification
 
-`license status` and `license activate` verify `SOV1.<payload>.<signature>` keys with Node `crypto` Ed25519. Verification uses only the public key (`--public-key-file` or `SOVEREIGN_LICENSE_PUBLIC_KEY`) and never contacts a license server.
+`license status`, `license activate`, and `license deactivate` verify `SOV1.<payload>.<signature>` keys with Node `crypto` Ed25519. Verification uses the embedded Infinite Systems LLC production public key by default. `--public-key-file` or `SOVEREIGN_LICENSE_PUBLIC_KEY` override that key for tests and air-gapped custom keys. Activation writes a local PII-free `license-activation.json` file and never contacts a license server.
 
 Accepted product SKUs:
 
@@ -139,7 +140,7 @@ The UI has three tabs:
 
 - **BYOK Provider Configuration** for OpenAI, Anthropic, Google Gemini, and xAI. Stored keys are masked on display and never echoed or logged. Custom self-hosted or local adapters are available via consultation at `inquiries@infinitesystems.org`.
 - **Routing Policy & Budget Guard** for session/daily caps, tier budgets, circuit breaker settings, and the cost ledger summary.
-- **License & Updates** for offline license status plus a manual Check for Updates / What's New delta.
+- **License & Updates** for Community / Free vs Activated status, seats, updates-until date, perpetual fallback notice, offline SOV1 activation, and a manual Check for Updates / What's New delta.
 
 ## Owner Role and Seat Model Tier Policies
 

@@ -130,6 +130,7 @@ describe("license and UI coverage gaps", () => {
     const badState = path.join(dir, "bad.json");
     await writeFile(badState, "{", "utf8");
     expect((await loadLicenseStatus(badState, pem)).activated).toBe(false);
+    expect((await loadLicenseStatus(badState, pem)).status).toBe("tampered");
     const emptyKey = path.join(dir, "empty.key");
     await writeFile(emptyKey, "  \n", "utf8");
     expect(await readLicenseKeyFile(emptyKey)).toBeNull();
@@ -153,6 +154,8 @@ describe("license and UI coverage gaps", () => {
     expect(await runCli(["license", "activate", "--license-file", path.join(dir, "nope.key"), "--public-key-file", pemPath, "--state", state], missingFile)).toBe(2);
     expect(await runCli(["license"], missingFile)).toBe(2);
     expect(await runCli(["help", "license", "status"], missingFile)).toBe(0);
+    expect(await runCli(["help", "license", "deactivate"], missingFile)).toBe(0);
+    expect(await runCli(["license", "deactivate", "--state", path.join(dir, "missing-act.json")], missingFile)).toBe(0);
     expect(await runCli(["license", "status", "--help", "extra"], missingFile)).toBe(2);
   });
 
@@ -167,7 +170,19 @@ describe("license and UI coverage gaps", () => {
     expect(isSameOriginRequest({ headers: { origin: "" } } as unknown as IncomingMessage, "http://127.0.0.1:1")).toBe(false);
     expect(isSameOriginRequest({ headers: { referer: "http://127.0.0.1:1/app" } } as unknown as IncomingMessage, "http://127.0.0.1:1")).toBe(true);
     expect(parseJsonObject("{")).toBeNull();
-    expect(licensePayload(false, null, null)).toEqual({ activated: false, reason: "not_activated", phoneHome: false });
+    expect(licensePayload({
+      activated: false,
+      entitlement: null,
+      reason: null,
+      status: "community",
+      seats: null,
+      modules: [],
+      updatesUntil: null,
+      issuedAt: null,
+      activatedAt: null,
+      keyFingerprint: null,
+      notice: "This app never phones home. After the update window, the perpetual offline fallback stays active.",
+    })).toMatchObject({ activated: false, reason: "not_activated", phoneHome: false });
 
     const vault = path.join(dir, "vault", "ui.json");
     expect(await loadUiState(vault)).toEqual(emptyUiState());
@@ -205,8 +220,8 @@ describe("license and UI coverage gaps", () => {
       const home = await fetch(`${origin}/`, { headers: { cookie } });
       expect(home.status).toBe(200);
       const missing = await fetch(`${origin}/api/license`, { headers: { cookie } });
-      expect(await missing.json()).toMatchObject({ reason: "missing_public_key" });
-      const activate = await fetch(`${origin}/api/license/activate`, {
+      expect(await missing.json()).toMatchObject({ status: "community", phoneHome: false });
+      const activate = await fetch(`${origin}/api/license`, {
         method: "POST",
         headers: { cookie, origin, "x-csrf-token": handle.csrfToken, "content-type": "application/json" },
         body: JSON.stringify({ key: "x" }),

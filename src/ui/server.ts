@@ -5,6 +5,7 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readLocalChangelogMarkdown } from "../changelogLoad.js";
+import { EMBEDDED_LICENSE_PUBLIC_KEY } from "../support/license-public-key.js";
 import { DEFAULT_LICENSE_STATE_FILE } from "../support/license-store.js";
 import { handleUiRequest } from "./routes.js";
 import { createUiRuntime, type UiRuntime } from "./runtime.js";
@@ -29,7 +30,7 @@ export interface RouterUiServerOptions {
   readonly cwd?: string;
   readonly uiStatePath?: string;
   readonly licenseStatePath?: string;
-  readonly publicKey?: string | null;
+  readonly publicKey?: string;
   readonly changelogMarkdown?: string;
   readonly scriptPath?: string;
 }
@@ -72,7 +73,7 @@ async function buildRuntime(options: RouterUiServerOptions, shutdown: () => void
   return createUiRuntime({
     uiStatePath,
     licenseStatePath,
-    publicKey: options.publicKey ?? null,
+    publicKey: options.publicKey ?? EMBEDDED_LICENSE_PUBLIC_KEY,
     uiState: await loadUiState(uiStatePath),
     changelogMarkdown: changelog,
     requestShutdown: shutdown,

@@ -117,6 +117,7 @@ describe("hardened loopback UI server", () => {
     expect(html).toContain("BYOK Provider Configuration");
     expect(html).toContain("Routing Policy &amp; Budget Guard");
     expect(html).toContain("License &amp; Updates");
+    expect(html).toContain('rel="icon"');
     expect(html).toContain("OpenAI");
     expect(html).toContain("Anthropic");
     expect(html).toContain("Google Gemini");
@@ -165,7 +166,7 @@ describe("hardened loopback UI server", () => {
       cooldownMs: 1000,
     });
     expect(policy.status).toBe(200);
-    const license = await post(handle, "/api/license/activate", { key: licenseKey });
+    const license = await post(handle, "/api/license", { licenseKey });
     expect(license.status).toBe(200);
     const licenseJson = await license.json() as { activated: boolean; phoneHome: boolean; tier: string };
     expect(licenseJson.activated).toBe(true);
