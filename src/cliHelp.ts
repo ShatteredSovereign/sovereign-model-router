@@ -11,7 +11,7 @@ const HELP_FLAGS = new Set<string>(["--help", "-h"]);
 const VERSION_FLAGS = new Set<string>(["--version", "-v"]);
 const COMMANDS = new Set<string>(["score", "plan", "verify", "check-update", "update", "whats-new", "policy", "feedback", "license", "ui"]);
 const POLICY_SUBS = new Set<string>(["inspect", "check", "register-seat", "grant-override", "revoke-override"]);
-const LICENSE_SUBS = new Set<string>(["status", "activate"]);
+const LICENSE_SUBS = new Set<string>(["status", "activate", "deactivate"]);
 
 const MAX_POSITIONALS: ReadonlyMap<string, number> = new Map<string, number>([
   ["score", 1],

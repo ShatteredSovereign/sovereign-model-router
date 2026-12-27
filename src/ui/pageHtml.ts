@@ -58,13 +58,27 @@ function policyTab(): string {
 
 function licenseTab(): string {
   return `<section id="license" class="tab">
-      <div class="card">
+      <div class="card" id="license-updates">
         <h2>License &amp; Updates</h2>
-        <p class="note">Offline Ed25519 verification. This UI never phones home in the background.</p>
-        <pre id="license-status">Loading…</pre>
-        <label for="license-key">Activate license key</label>
-        <input id="license-key" type="password" autocomplete="off">
-        <p><button type="button" class="primary" id="activate-license">Activate</button></p>
+        <p class="note">Offline Ed25519 SOV1 activation. This panel never phones home and never prints the raw key or email.</p>
+        <div id="license-status">
+          <div>Status: <span id="license-status-label">Community / Free</span></div>
+          <div>Tier: <span id="license-tier">Community / Free</span></div>
+          <div>Seats: <span id="license-seats">none</span></div>
+          <div>Updates until: <span id="license-updates-until">none</span></div>
+          <div>License type: <span id="license-type">community</span></div>
+          <p class="note" id="license-notice">This app never phones home. After the update window, the perpetual offline fallback stays active.</p>
+        </div>
+        <form id="license-activate-form">
+          <label for="license-key">SOV1 license key</label>
+          <input id="license-key" name="licenseKey" type="password" autocomplete="off" maxlength="4096">
+          <p>
+            <button type="submit" class="primary" id="activate-license">Activate Offline</button>
+            <button type="button" id="license-deactivate">Clear activation</button>
+          </p>
+        </form>
+        <p class="note" id="license-error" hidden></p>
+        <p class="note" id="license-out">Paste a SOV1 key and click Activate Offline. Verification stays on this computer.</p>
         <p><button type="button" id="check-updates">Check for Updates / What's New</button></p>
         <pre id="updates-delta"></pre>
         <p><button type="button" id="shutdown">Shut down UI</button> <span id="shutdown-status" class="note"></span></p>
@@ -78,6 +92,7 @@ function uiHead(csrf: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="${csrf}">
   <title>${PACKAGE_NAME} UI</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/app.css">
 </head>`;
 }
@@ -137,7 +152,14 @@ input { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--
 .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .muted { color:var(--muted); }
 .note { font-size:13px; color:var(--muted); }
+.err { color:#ff8a8a; }
 pre { white-space:pre-wrap; background:#0c1116; padding:12px; border-radius:8px; }
+pre:empty { display:none; padding:0; }
+@media (max-width: 640px) {
+  header { flex-direction:column; align-items:flex-start; }
+  .row { grid-template-columns:1fr; }
+  main { padding:12px; }
+}
 `;
 
 /** Browser script for the loopback UI. Uses same-origin fetch with CSRF headers. */
@@ -174,7 +196,27 @@ async function refresh() {
   setText("breaker-status", "threshold " + state.policy.failureThreshold + ", cooldown " + state.policy.cooldownMs + "ms");
   setText("ledger-summary", state.ledger.callCount + " calls, " + state.ledger.totalCostCents + " cents");
   const lic = await api("/api/license");
-  setText("license-status", JSON.stringify(lic, null, 2));
+  renderLicense(lic);
+}
+function licenseLabel(lic) {
+  if (lic.status === "tampered") return "Tampered activation record";
+  if (lic.status === "perpetual-fallback") return "Activated " + (lic.tier || "") + " (perpetual fallback)";
+  if (lic.activated === true) return "Activated " + (lic.tier || "");
+  return "Community / Free";
+}
+function renderLicense(lic) {
+  setText("license-status-label", licenseLabel(lic));
+  setText("license-tier", lic.activated === true ? (lic.tier || "licensed") : "Community / Free");
+  setText("license-seats", lic.seats == null ? "none" : String(lic.seats));
+  setText("license-updates-until", lic.updatesUntil == null ? "none" : String(lic.updatesUntil));
+  setText("license-type", lic.licenseType || "community");
+  setText("license-notice", lic.notice || "This app never phones home. After the update window, the perpetual offline fallback stays active.");
+}
+function showLicenseMessage(text, isErr) {
+  const err = document.getElementById("license-error");
+  const out = document.getElementById("license-out");
+  if (err) { err.hidden = !isErr; err.textContent = isErr ? text : ""; err.className = isErr ? "note err" : "note"; }
+  if (out && !isErr) out.textContent = text;
 }
 document.getElementById("save-keys").addEventListener("click", async () => {
   const body = {};
@@ -193,10 +235,25 @@ document.getElementById("save-policy").addEventListener("click", async () => {
   })});
   await refresh();
 });
-document.getElementById("activate-license").addEventListener("click", async () => {
-  await api("/api/license/activate", { method: "POST", body: JSON.stringify({ key: document.getElementById("license-key").value }) });
-  document.getElementById("license-key").value = "";
-  await refresh();
+document.getElementById("license-activate-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    const lic = await api("/api/license", { method: "POST", body: JSON.stringify({ licenseKey: document.getElementById("license-key").value }) });
+    document.getElementById("license-key").value = "";
+    renderLicense(lic);
+    showLicenseMessage("License activated.", false);
+  } catch (err) {
+    showLicenseMessage(String(err && err.message ? err.message : "License activation failed."), true);
+  }
+});
+document.getElementById("license-deactivate").addEventListener("click", async () => {
+  try {
+    const lic = await api("/api/license", { method: "DELETE", body: "{}" });
+    renderLicense(lic);
+    showLicenseMessage("Activation cleared. This install is back on Community / Free.", false);
+  } catch (err) {
+    showLicenseMessage(String(err && err.message ? err.message : "Could not clear activation."), true);
+  }
 });
 document.getElementById("check-updates").addEventListener("click", async () => {
   const data = await api("/api/updates/check", { method: "POST", body: "{}" });
@@ -206,6 +263,6 @@ document.getElementById("shutdown").addEventListener("click", async () => {
   await api("/api/shutdown", { method: "POST", body: "{}" });
   setText("shutdown-status", "UI server stopped.");
 });
-refresh().catch((err) => setText("license-status", String(err)));
+refresh().catch((err) => showLicenseMessage(String(err), true));
 `;
 

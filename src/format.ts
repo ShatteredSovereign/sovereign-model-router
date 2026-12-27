@@ -25,7 +25,7 @@ const HELP_LINES: readonly string[] = [
   "  sovereign-model-router update [--dry-run] [--json]",
   "  sovereign-model-router whats-new [--all] [--peek] [--dismiss] [--state <file>] [--json]",
   "  sovereign-model-router policy <inspect|check|register-seat|grant-override|revoke-override> [--state <file>] [--json]",
-  "  sovereign-model-router license <status|activate> [--key <SOV1...>] [--license-file <file>] [--public-key-file <file>] [--state <file>] [--json]",
+  "  sovereign-model-router license <status|activate|deactivate> [--key <SOV1...>] [--file <file>] [--license-file <file>] [--stdin] [--public-key-file <file>] [--state <file>] [--json]",
   "  sovereign-model-router ui [--port <n>] [--no-open] [--state <file>] [--public-key-file <file>]",
   "  sovereign-model-router feedback [--bug|--feature] [--title ...] [--summary ...] [--logs ...] [--json]",
   "",

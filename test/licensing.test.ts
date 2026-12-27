@@ -210,8 +210,10 @@ describe("offline Ed25519 license verification", () => {
     expect(missing.activated).toBe(false);
     const activated = await activateLicenseKey(statePath, key, keys.pem);
     expect(activated.ok).toBe(true);
-    const stored = JSON.parse(await readFile(statePath, "utf8")) as { licenseKey: string };
+    const stored = JSON.parse(await readFile(statePath, "utf8")) as { licenseKey: string; issuedAt: string };
     expect(stored.licenseKey).toBe(key);
+    expect(stored.issuedAt).toBe("2026-01-01");
+    expect(JSON.stringify(stored)).not.toContain("buyer@example.com");
     const status = await loadLicenseStatus(statePath, keys.pem);
     expect(status.activated).toBe(true);
     expect(status.entitlement?.tier).toBe("standard");

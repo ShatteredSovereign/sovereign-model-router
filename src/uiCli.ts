@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import { CLI_USAGE_EXIT } from "./constants.js";
-import { readLicenseKeyFile } from "./support/license-store.js";
+import { resolveLicensePublicKey } from "./support/license-public-key.js";
 import { openBrowserUrl } from "./ui/openBrowser.js";
 import { startRouterUiServer } from "./ui/server.js";
 import type { CliIo } from "./types.js";
@@ -37,13 +37,10 @@ function waitUntilStopped(io: CliIo): Promise<void> {
 }
 
 async function resolvePublicKey(flags: Flags, io: CliIo): Promise<string | null> {
-  const file = str(flags, "--public-key-file");
-  if (file !== undefined) return readLicenseKeyFile(file);
-  const fromEnv = io.env?.["SOVEREIGN_LICENSE_PUBLIC_KEY"];
-  return typeof fromEnv === "string" && fromEnv.trim() !== "" ? fromEnv.trim() : null;
+  return resolveLicensePublicKey(str(flags, "--public-key-file"), io.env?.["SOVEREIGN_LICENSE_PUBLIC_KEY"]);
 }
 
-function uiServerOptions(flags: Flags, io: CliIo, port: number, publicKey: string | null): Parameters<typeof startRouterUiServer>[0] {
+function uiServerOptions(flags: Flags, io: CliIo, port: number, publicKey: string): Parameters<typeof startRouterUiServer>[0] {
   const state = str(flags, "--state");
   return {
     port,
@@ -71,6 +68,10 @@ export async function runUiCli(flags: Flags, io: CliIo): Promise<number> {
     return CLI_USAGE_EXIT;
   }
   const publicKey = await resolvePublicKey(flags, io);
+  if (publicKey === null) {
+    io.stderr("Could not read --public-key-file.\n");
+    return 1;
+  }
   const server = await startRouterUiServer(uiServerOptions(flags, io, port, publicKey));
   io.stdout(`sovereign-model-router UI running at ${server.url}\n`);
   if (flags.get("--no-open") !== true) {

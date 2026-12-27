@@ -8,6 +8,9 @@ and this project adheres to Semantic Versioning.
 ## [Unreleased]
 
 ### Features
+- Embedded Infinite Systems LLC production Ed25519 public verification key for zero-config offline `license status`, `license activate`, and `license deactivate`. `--public-key-file` and `SOVEREIGN_LICENSE_PUBLIC_KEY` still override the embedded key for tests and air-gapped custom keys.
+- PII-free `license-activation.json` persistence of the verified `SOV1` token plus tier, seats, modules, updatesUntil, issuedAt, and activatedAt. Buyer email, TIN, SSN, and private keys are never stored.
+- CSRF-protected `GET`/`POST`/`DELETE /api/license` on the loopback UI, with a License & Updates panel for Community / Free vs Activated status, offline key activation, and clear error feedback.
 - Offline Ed25519 license verification (`SOV1` keys) for the standalone `sovereign-model-router` SKU and the four `sovereign-suite` scales, including the 2-Year Early Adopter Update Guarantee and perpetual snapshot fallback. CLI: `license status` and `license activate`. Verification never phones home.
 - Hardened loopback local UI (`smr ui` / `sovereign-model-router ui`) bound strictly to `127.0.0.1`, with a per-session auth token, CSRF/Origin checks on mutating endpoints, `/api/shutdown`, and `--no-open`. Tabs cover BYOK provider keys (masked), routing policy and budget guard, and license/updates.
 - Structured Keep a Changelog notes grouped as Features, Bug fixes, and Tax-law updates.

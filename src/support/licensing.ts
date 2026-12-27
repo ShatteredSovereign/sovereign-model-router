@@ -9,6 +9,7 @@
  * @packageDocumentation
  */
 import { createPublicKey, verify, type KeyObject } from "node:crypto";
+import { rawEd25519PublicKeyToSpki } from "./license-public-key.js";
 import { toEntitlement, type LicenseEntitlement } from "./license-payload.js";
 
 export { isIsoDate, earlyAdopterUpdatesThrough } from "./license-dates.js";
@@ -48,13 +49,19 @@ function ed25519OrNull(key: KeyObject): KeyObject | null {
 }
 
 function publicKeyFromRaw(bytes: Buffer): KeyObject {
-  const jwk = { kty: "OKP", crv: "Ed25519", x: bytes.toString("base64url") };
-  return createPublicKey({ key: jwk, format: "jwk" });
+  return createPublicKey({ key: rawEd25519PublicKeyToSpki(bytes), format: "der", type: "spki" });
+}
+
+function decodePublicKeyBytes(text: string): Buffer {
+  if (BASE64URL.test(text) && !text.includes("+") && !text.includes("/")) {
+    return Buffer.from(text, "base64url");
+  }
+  return Buffer.from(text, "base64");
 }
 
 function publicKeyFromText(text: string): KeyObject {
   if (text.includes("-----BEGIN")) return createPublicKey(text);
-  const bytes = Buffer.from(text, "base64");
+  const bytes = decodePublicKeyBytes(text);
   if (bytes.length === RAW_PUBLIC_KEY_BYTES) return publicKeyFromRaw(bytes);
   return createPublicKey({ key: bytes, format: "der", type: "spki" });
 }

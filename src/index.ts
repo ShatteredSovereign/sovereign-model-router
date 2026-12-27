@@ -239,9 +239,21 @@ export type {
   VersionEntitlement,
 } from "./support/licensing.js";
 export {
+  EMBEDDED_LICENSE_PUBLIC_KEY,
+  decodeCanonicalRawPublicKey,
+  embeddedLicensePublicKeyBytes,
+  embeddedLicensePublicKeySha256,
+  rawEd25519PublicKeyToSpki,
+  resolveLicensePublicKey,
+} from "./support/license-public-key.js";
+export {
   DEFAULT_LICENSE_STATE_FILE,
+  LICENSE_PERPETUAL_NOTICE,
   activateLicenseKey,
+  deactivateLicenseKey,
+  licenseKeyFingerprint,
   loadLicenseStatus,
 } from "./support/license-store.js";
+export type { LicenseStatus } from "./support/license-store.js";
 export { startRouterUiServer } from "./ui/server.js";
 export type { RouterUiServerHandle, RouterUiServerOptions } from "./ui/server.js";

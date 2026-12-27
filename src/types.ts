@@ -424,6 +424,8 @@ export interface CliIo {
   readonly statePath?: string;
   /** Injected home directory for default What's New state resolution. */
   readonly homedir?: string;
+  /** Optional stdin reader used by `license activate --stdin`. */
+  readonly readStdin?: () => Promise<string>;
   /** Test hook: resolve when the UI server should stop waiting. */
   readonly uiHoldUntilStop?: () => Promise<void>;
   /** Test hook invoked after the UI server starts listening. */

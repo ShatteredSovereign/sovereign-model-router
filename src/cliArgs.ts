@@ -38,6 +38,7 @@ const VALUE_FLAGS = new Set<string>([
   "--override",
   "--workstation",
   "--key",
+  "--file",
   "--license-file",
   "--public-key-file",
   "--port",
@@ -58,6 +59,7 @@ const BOOLEAN_FLAGS = new Set<string>([
   "--bug",
   "--feature",
   "--no-open",
+  "--stdin",
 ]);
 
 const NON_NEGATIVE_NUMERIC_FLAGS = new Set<string>([
