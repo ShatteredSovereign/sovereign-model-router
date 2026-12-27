@@ -14,7 +14,7 @@ import { openBrowserUrl } from "../src/ui/openBrowser.js";
 import { applyPolicyUpdate, applyProviderUpdate, emptyUiState, loadUiState, saveUiState } from "../src/ui/state.js";
 import { renderUiHtml, UI_CLIENT_SCRIPT } from "../src/ui/pageHtml.js";
 
-const CHANGELOG = `## [0.3.0] - 2026-12-27
+const CHANGELOG = `## [0.4.0] - 2026-12-27
 ### Features
 - Loopback UI
 `;
