@@ -54,6 +54,8 @@ const SUBCOMMANDS = [
   "whats-new",
   "feedback",
   "policy",
+  "license",
+  "ui",
 ] as const;
 
 describe("built CLI binary unknown-flag fail-closed exits", () => {

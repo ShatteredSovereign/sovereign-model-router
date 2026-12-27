@@ -14,7 +14,7 @@ import {
   wantsVersion,
 } from "./cliHelp.js";
 import { loadPlanModels, loadSignalsFile, loadVerifyConfig } from "./cliFiles.js";
-import { runPolicyCli } from "./policyCli.js";
+import { ownerCommandHandler } from "./ownerCli.js";
 import { PACKAGE_VERSION, REPO_URL } from "./constants.js";
 import { buildFeedbackUrl, redactText } from "./feedback.js";
 import { formatHelp, formatPlan, formatScore, formatValidation } from "./format.js";
@@ -147,7 +147,6 @@ const COMMANDS = new Map<string, CommandHandler>([
   ["plan", (_pos, flags, io) => handlePlan(flags, io)],
   ["verify", (pos, flags, io) => handleVerify(pos, flags, io)],
   ["feedback", (_pos, flags, io) => handleFeedback(flags, io)],
-  ["policy", (pos, flags, io) => runPolicyCli(pos, flags, io)],
 ]);
 
 function writeHelp(io: CliIo): number {
@@ -167,7 +166,7 @@ function dispatchParsedCli(
     io.stderr(`${extra}\n`);
     return CLI_USAGE_EXIT;
   }
-  const handler = COMMANDS.get(cmd);
+  const handler = COMMANDS.get(cmd) ?? ownerCommandHandler(cmd);
   if (typeof handler !== "function") {
     io.stderr(`Unknown command "${String(cmd)}". Run "sovereign-model-router --help" for usage.\n`);
     return CLI_USAGE_EXIT;

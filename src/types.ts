@@ -424,4 +424,14 @@ export interface CliIo {
   readonly statePath?: string;
   /** Injected home directory for default What's New state resolution. */
   readonly homedir?: string;
+  /** Test hook: resolve when the UI server should stop waiting. */
+  readonly uiHoldUntilStop?: () => Promise<void>;
+  /** Test hook invoked after the UI server starts listening. */
+  readonly uiOnStarted?: (server: {
+    readonly url: string;
+    readonly port: number;
+    readonly token: string;
+    readonly csrfToken: string;
+    close(): Promise<void>;
+  }) => void;
 }
