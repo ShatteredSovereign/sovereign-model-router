@@ -46,6 +46,10 @@ and this project adheres to Semantic Versioning.
 ### Tax-law updates
 - None in this release.
 
+## [0.3.0] - 2026-12-27
+
+- Clean Alpha release. Includes the embedded production Ed25519 key for zero-config offline licensing and the Wave 1-3 fresh-buyer fixes.
+
 ## [0.2.0] - 2026-12-24
 
 ### Features

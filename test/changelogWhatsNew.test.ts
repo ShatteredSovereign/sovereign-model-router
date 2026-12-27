@@ -228,7 +228,8 @@ describe("CLI check-update changelog comparison and whats-new", () => {
   it("compares against a user-specified changelog without contacting npm", async () => {
     const dir = makeTmpDir();
     const changelogPath = path.join(dir, "CHANGELOG.md");
-    fs.writeFileSync(changelogPath, SAMPLE);
+    // 0.3.2 carries a tax-law note so the delta from the installed 0.3.0 still lists that group.
+    fs.writeFileSync(changelogPath, SAMPLE.replace("### Bug fixes\n- Crash on empty input\n", "### Bug fixes\n- Crash on empty input\n\n### Tax-law updates\n- 2026 bracket update\n"));
     let fetched = 0;
     const io = makeIo({
       fetchImpl: (async () => {
@@ -276,7 +277,7 @@ describe("CLI check-update changelog comparison and whats-new", () => {
     const dismiss = makeIo({ statePath });
     expect(await runCli(["whats-new", "--dismiss", "--state", statePath], dismiss.io)).toBe(0);
     expect(dismiss.stdout).toContain("dismissed");
-    expect(await readLastSeenVersion(statePath)).toBe("0.2.0");
+    expect(await readLastSeenVersion(statePath)).toBe("0.3.0");
 
     const again = makeIo({ statePath });
     expect(await runCli(["whats-new"], again.io)).toBe(0);

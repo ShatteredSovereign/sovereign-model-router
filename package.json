@@ -1,6 +1,6 @@
 {
   "name": "sovereign-model-router",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency TypeScript BYOK LLM model router for OpenAI, Anthropic, xAI, and Gemini, with deterministic scoring and verify-then-escalate execution.",
   "license": "MIT",
   "author": "Tyler Tolbert",
