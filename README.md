@@ -1,7 +1,6 @@
 # sovereign-model-router
 
-[![CI](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/ci.yml/badge.svg)](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/ci.yml)
-[![PR Gate](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/pr-gate.yml/badge.svg)](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/pr-gate.yml)
+[![CI](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ShatteredSovereign/sovereign-model-router/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Zero-dependency TypeScript BYOK LLM model router for OpenAI, Anthropic, xAI, and Gemini, with deterministic complexity scoring and verify-then-escalate execution for Grok Build and Node.js.
